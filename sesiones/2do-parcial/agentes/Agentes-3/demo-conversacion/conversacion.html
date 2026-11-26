@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversación entre agentes · en vivo</title>
+<style>
+:root{--bg:#FBFAF7;--card:#fff;--ink:#12141A;--body:#3C424B;--mute:#787F89;--line:#E2DFD8;--navy:#173B5E;--terra:#B24A24;--terra-bg:#FBEDE6;--blue:#2B5C8F;--blue-bg:#E7EFF8;--green:#1F6B4D;--green-bg:#E6F3EE;--hl:#FDF3E7}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;padding:18px 26px 30px;min-height:100vh}
+header{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--terra);font-weight:700}
+h1{font-size:26px;font-weight:750;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--terra)}
+.sp{flex:1}
+button{font-family:inherit;font-weight:600;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;cursor:pointer}
+button.go{background:var(--navy);color:#fff;border-color:var(--navy)}
+.q{font-size:15px;color:var(--body);margin:2px 0 14px}
+.q b{color:var(--ink)}
+.board{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;padding:0 0 18px;min-height:calc(100vh - 170px)}
+.lanes{position:sticky;top:0;z-index:3;display:grid;background:#fff;border-bottom:1px solid var(--line);border-radius:16px 16px 0 0}
+.lane-h{padding:14px 16px;display:flex;align-items:center;gap:12px;justify-content:center}
+.av{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;flex:none}
+.nm{font:800 17px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.sub{font-size:12.5px;color:var(--mute)}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;border-radius:100px;padding:3px 10px;background:#F3F1EC;color:var(--body);margin-top:3px}
+.st.esperando{background:#F3F1EC}
+.st.esperando::before{content:"";width:8px;height:8px;border-radius:50%;background:#B9B4AA;animation:p 1.2s infinite}
+.st.pensando{background:var(--hl);color:var(--terra)}
+.st.pensando::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--terra);animation:p .7s infinite}
+.st.terminó{background:var(--green-bg);color:var(--green)}
+@keyframes p{50%{opacity:.25}}
+.rails{position:absolute;top:76px;bottom:0;left:0;right:0;display:grid;pointer-events:none}
+.rails div{border-left:2px dashed #E7E3DB;margin-left:50%}
+.msgs{position:relative;z-index:2;padding:10px 0 0}
+.row{display:grid;align-items:center;margin:10px 0;animation:in .45s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.arrowwrap{position:relative;padding:0 6px}
+.bub{position:relative;border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.45;border:1.5px solid;max-width:100%}
+.bub .meta{display:flex;gap:8px;font-size:11.5px;font-weight:700;letter-spacing:.04em;margin-bottom:3px;opacity:.8}
+.line{height:3px;border-radius:2px;margin:6px 0 0;position:relative}
+.line::after{content:"";position:absolute;top:-6px;border:7px solid transparent}
+.line.r::after{right:-4px;border-left-color:currentColor}
+.line.l::after{left:-4px;border-right-color:currentColor}
+.fin{border-style:dashed}
+.empty{padding:60px 20px;text-align:center;color:var(--mute);font-size:15px}
+.empty code{background:#F3F1EC;padding:2px 8px;border-radius:6px;font-size:13px}
+.foot{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--mute)}
+.foot b{color:var(--ink)}
+.cnt{font:800 22px ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="kicker">Equipo de pares · sin jefe</div>
+    <h1>Dos agentes, <em>hablándose directo</em></h1>
+  </div>
+  <div class="sp"></div>
+  <button id="replay" class="go">▶ Repetir la conversación</button>
+  <button id="live">● En vivo</button>
+</header>
+<p class="q">La pregunta: <b>¿las ventas de diciembre 2025 crecieron contra enero en términos reales?</b> · VENTAS tiene las ventas, MACRO tiene la inflación. Ninguno puede responder solo.</p>
+
+<div class="board" id="board">
+  <div class="lanes" id="lanes"></div>
+  <div class="rails" id="rails"></div>
+  <div class="msgs" id="msgs"></div>
+</div>
+<div class="foot">
+  <span><span class="cnt" id="cnt">0</span> mensajes</span>
+  <span>Intermediarios: <b>0</b> · nadie reparte, se coordinan solos</span>
+  <span id="modo">Mirando <b>chat/canal.js</b> cada 1,5 s</span>
+</div>
+
+<script>
+(function(){
+var PAL={ventas:{c:"#2B5C8F",bg:"#E7EFF8",ic:"🛒",sub:"tiene las ventas"},macro:{c:"#B24A24",bg:"#FBEDE6",ic:"📈",sub:"tiene la inflación"}};
+var EXTRA=["#1F6B4D","#6B4FA0","#8A5A00"];
+var data={msgs:[],estado:{}}, shown=0, lanes=[], mode="live", replayT=null, lastSig="";
+function pal(n){ if(!PAL[n]){ var k=Object.keys(PAL).length; PAL[n]={c:EXTRA[k%3],bg:"#F3F1EC",ic:"🤖",sub:""}; } return PAL[n]; }
+function esc(s){ return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
+function computeLanes(){
+  var L=["ventas","macro"];
+  data.msgs.forEach(function(m){ [m.de,m.para].forEach(function(x){ if(x!=="todos" && L.indexOf(x)<0) L.push(x); }); });
+  Object.keys(data.estado||{}).forEach(function(x){ if(L.indexOf(x)<0) L.push(x); });
+  return L;
+}
+function drawLanes(){
+  var cols="repeat("+lanes.length+",1fr)";
+  var lh=document.getElementById("lanes"), rails=document.getElementById("rails");
+  lh.style.gridTemplateColumns=cols; rails.style.gridTemplateColumns=cols;
+  lh.innerHTML=lanes.map(function(n){ var p=pal(n), e=(data.estado||{})[n];
+    var st=e?e.que:"sin conectar"; var cls=st.split(" ")[0];
+    if(mode==="replay") { st="—"; cls=""; }
+    return '<div class="lane-h"><div class="av" style="background:'+p.c+'">'+p.ic+'</div><div><div class="nm" style="color:'+p.c+'">'+n.toUpperCase()+'</div><div class="sub">'+p.sub+'</div><div class="st '+cls+'">'+esc(st)+'</div></div></div>'; }).join("");
+  rails.innerHTML=lanes.map(function(){return "<div></div>";}).join("");
+}
+function rowFor(m){
+  var a=lanes.indexOf(m.de), b=m.para==="todos"?-1:lanes.indexOf(m.para), p=pal(m.de), n=lanes.length;
+  var lo,hi,dir;
+  if(b<0){ lo=0; hi=n-1; dir=a===0?"r":"l"; } else { lo=Math.min(a,b); hi=Math.max(a,b); dir=b>a?"r":"l"; }
+  var fin=/^FIN/i.test(m.texto);
+  var el=document.createElement("div"); el.className="row"; el.style.gridTemplateColumns="repeat("+n+",1fr)";
+  var w=document.createElement("div"); w.className="arrowwrap";
+  w.style.gridColumn=(lo+1)+" / "+(hi+2);
+  var pad=(100/(hi-lo+1))/2;
+  w.style.padding="0 "+(pad*0.35)+"%";
+  w.innerHTML='<div class="bub'+(fin?' fin':'')+'" style="background:'+p.bg+';border-color:'+p.c+';color:#12141A;'+(b<0?'':(dir==='r'?'margin-right:16%':'margin-left:16%'))+'">'+
+     '<div class="meta" style="color:'+p.c+'"><span>#'+m.n+'</span><span>'+m.de.toUpperCase()+' → '+m.para.toUpperCase()+'</span><span style="font-weight:600">'+m.hora+'</span></div>'+esc(m.texto)+
+     '<div class="line '+dir+'" style="background:'+p.c+';color:'+p.c+'"></div></div>';
+  el.appendChild(w); return el;
+}
+function render(upto){
+  var box=document.getElementById("msgs");
+  lanes=computeLanes(); drawLanes();
+  var lim=upto==null?data.msgs.length:upto;
+  if(lim===0){ box.innerHTML='<div class="empty">Todavía no se dijeron nada.<br><br>Abrí dos sesiones de Claude Code en esta carpeta:<br>en una escribí <code>Sos ventas. Empezá.</code> y en la otra <code>Sos macro. Empezá.</code></div>'; shown=0; document.getElementById("cnt").textContent=0; return; }
+  if(shown>lim || box.querySelector(".empty")){ box.innerHTML=""; shown=0; }
+  for(var i=shown;i<lim;i++){ box.appendChild(rowFor(data.msgs[i])); }
+  if(lim>shown) window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+  shown=lim; document.getElementById("cnt").textContent=lim;
+}
+function poll(){
+  var s=document.createElement("script"); s.src="chat/canal.js?t="+Date.now();
+  s.onload=function(){ s.remove(); if(window.CANAL){ var sig=JSON.stringify(window.CANAL); if(sig!==lastSig){ lastSig=sig; data=window.CANAL; if(mode==="live") render(); } } };
+  s.onerror=function(){ s.remove(); };
+  document.body.appendChild(s);
+}
+setInterval(poll,1500); poll();
+document.getElementById("replay").onclick=function(){
+  mode="replay"; clearTimeout(replayT); document.getElementById("msgs").innerHTML=""; shown=0;
+  document.getElementById("modo").innerHTML="Repitiendo la conversación grabada";
+  var k=0; (function step(){ render(k); if(k<data.msgs.length){ k++; replayT=setTimeout(step, k===1?400:2200); } else { mode="live"; document.getElementById("modo").innerHTML="Mirando <b>chat/canal.js</b> cada 1,5 s"; render(); } })();
+};
+document.getElementById("live").onclick=function(){ clearTimeout(replayT); mode="live"; document.getElementById("msgs").innerHTML=""; shown=0; render(); };
+})();
+</script>
+</body>
+</html>

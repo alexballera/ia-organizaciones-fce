@@ -1,0 +1,40 @@
+{
+  "descripcion": "APIs que usa el equipo de análisis. Las revisa el subagente monitor-apis.",
+  "apis": [
+    {
+      "nombre": "IPC nacional - variación mensual (INDEC vía datos.gob.ar)",
+      "url": "https://apis.datos.gob.ar/series/api/series/?ids=145.3_INGNACUAL_DICI_M_38&last=3&format=json",
+      "campos_esperados": ["data", "meta"],
+      "frecuencia": "mensual",
+      "max_dias_sin_actualizar": 75
+    },
+    {
+      "nombre": "Tipo de cambio BNA vendedor (datos.gob.ar)",
+      "url": "https://apis.datos.gob.ar/series/api/series/?ids=168.1_T_CAMBIOR_D_0_0_26&collapse=month&last=3&format=json",
+      "campos_esperados": ["data", "meta"],
+      "frecuencia": "mensual",
+      "max_dias_sin_actualizar": 75
+    },
+    {
+      "nombre": "Tipo de cambio mayorista (BCRA - API Estadísticas v4.0)",
+      "url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/5",
+      "campos_esperados": ["status", "results"],
+      "frecuencia": "diaria",
+      "max_dias_sin_actualizar": 7
+    },
+    {
+      "nombre": "IPC nivel general - variación mensual (serie histórica)",
+      "url": "https://apis.datos.gob.ar/series/api/series/?ids=96.3_INGV_2008_M_20&last=3&format=json",
+      "campos_esperados": ["data", "meta"],
+      "frecuencia": "mensual",
+      "max_dias_sin_actualizar": 75
+    },
+    {
+      "nombre": "Inflación anual Argentina (Banco Mundial)",
+      "url": "https://api.worldbank.org/v2/country/AR/indicator/FP.CPI.TOTL.ZG?format=json&per_page=3",
+      "campos_esperados": ["date", "value"],
+      "frecuencia": "anual",
+      "max_dias_sin_actualizar": 400
+    }
+  ]
+}

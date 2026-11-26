@@ -1,0 +1,54 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(node scripts/*)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git log)",
+      "Bash(git log *)",
+      "Bash(git worktree add *)",
+      "Bash(git worktree list)"
+    ],
+    "ask": [
+      "Bash(npm install)",
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Bash(git worktree remove *)",
+      "Edit(./scripts/**)",
+      "Edit(./tests/**)",
+      "Edit(./package.json)",
+      "Edit(./.claude/**)"
+    ],
+    "deny": ["Bash(rm -rf *)", "Bash(git reset --hard)", "Bash(git reset --hard *)", "Read(./.env)", "Read(./.env.*)"]
+  },
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "node scripts/enviar-evento.mjs", "timeout": 5 }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] }],
+    "PreToolUse": [{ "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] }],
+    "PostToolUse": [
+      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] },
+      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "node scripts/lint-archivo.mjs", "timeout": 30 }] }
+    ],
+    "PostToolUseFailure": [{ "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] }],
+    "PermissionRequest": [
+      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] },
+      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/permisos", "timeout": 90 }] }
+    ],
+    "Notification": [{ "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] }],
+    "Stop": [
+      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] },
+      { "hooks": [{ "type": "command", "command": "node scripts/check-gate.mjs", "timeout": 300 }] }
+    ],
+    "SubagentStart": [{ "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] }],
+    "SubagentStop": [{ "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] }],
+    "PreCompact": [{ "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "http", "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] }]
+  }
+}

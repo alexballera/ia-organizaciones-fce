@@ -1,0 +1,7 @@
+VERSIÓN: v1
+PUNTAJE: 1/6
+CRITERIOS: 1 ❌ · 2 ❌ · 3 ❌ · 4 ❌ · 5 ❌ · 6 ✅
+CAMBIOS (máximo 3, el más importante primero):
+1. Título que concluya: "La inflación mensual tocó su pico en marzo (3,7 %) y cerró el año en 2,9 %".
+2. Eje Y en % con coma decimal (2,4 %) y meses como ene, feb, mar… en vez de 2025-01.
+3. Resaltar marzo (3,7 %) con otro color y un punto más grande.

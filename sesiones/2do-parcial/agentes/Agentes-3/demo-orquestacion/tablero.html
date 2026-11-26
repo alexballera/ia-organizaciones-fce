@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero 2025 · en vivo</title>
+<style>
+:root{--bg:#FBFAF7;--card:#fff;--ink:#12141A;--body:#3C424B;--mute:#787F89;--line:#E2DFD8;
+  --navy:#173B5E;--terra:#B24A24;--green:#1F6B4D;--green-bg:#E6F3EE;--wait-bg:#F3F1EC}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
+  padding:18px 22px;min-height:100vh}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:14px}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--terra);font-weight:700}
+h1{font-size:26px;font-weight:750;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--terra)}
+.sp{flex:1}
+.clock{font:700 28px ui-monospace,Menlo,Consolas,monospace;color:var(--navy);min-width:110px;text-align:right}
+button{font:600 14px inherit;font-family:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;cursor:pointer}
+button.go{background:var(--navy);color:#fff;border-color:var(--navy)}
+button:hover{filter:brightness(.96)}
+.flow{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--body);margin:2px 0 14px;flex-wrap:wrap}
+.flow .n{background:#12141A;color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;font-size:13px}
+.flow .w{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-weight:600;font-size:13px}
+.flow .w.ok{border-color:var(--green);background:var(--green-bg);color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.slot{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .4s, box-shadow .4s}
+.slot.ok{border-color:var(--green);box-shadow:0 0 0 4px rgba(31,107,77,.12)}
+.slot .top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.slot .who{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700}
+.slot .what{color:var(--mute)}
+.slot .st{margin-left:auto;font-weight:700;font-size:12.5px;color:var(--mute);white-space:nowrap}
+.slot.ok .st{color:var(--green)}
+.slot .re{border:none;background:none;padding:2px 4px;font-size:15px;color:var(--mute)}
+.frame{height:calc(100vh - 300px);min-height:300px;position:relative;background:#fff}
+.frame object{width:100%;height:100%;display:block;border:0}
+.fb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--wait-bg);color:var(--mute);font-size:14px;text-align:center;padding:20px}
+.fb .dots span{display:inline-block;width:9px;height:9px;border-radius:50%;background:#B9B4AA;margin:0 3px;animation:b 1.2s infinite}
+.fb .dots span:nth-child(2){animation-delay:.2s}.fb .dots span:nth-child(3){animation-delay:.4s}
+@keyframes b{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1.1)}}
+.fb code{font:12px ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid var(--line);padding:3px 8px;border-radius:6px;color:var(--body)}
+.sum{margin-top:14px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 16px;font-size:15px;color:var(--body);display:none;gap:28px;align-items:center;flex-wrap:wrap}
+.sum.show{display:flex}
+.sum b{font-size:22px;color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace}
+.sum .par b{color:var(--green)}
+.foot{margin-top:10px;font-size:12px;color:var(--mute)}
+@media (max-width:900px){.grid{grid-template-columns:1fr}.frame{height:360px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="kicker">Patrón · paralelo (abanico)</div>
+    <h1>Tablero 2025: <em>tres graficadores a la vez</em></h1>
+  </div>
+  <div class="sp"></div>
+  <button class="go" id="go">▶ Largar el reloj</button>
+  <button id="reall" title="Volver a buscar todos los archivos">↻ Recargar</button>
+  <div class="clock" id="clock">00:00</div>
+</header>
+
+<div class="flow">
+  <span class="n">🧭 analista-datos</span> →
+  <span class="w" id="f0">📈 graficador · inflación</span>
+  <span class="w" id="f1">📈 graficador · dólar</span>
+  <span class="w" id="f2">📈 graficador · ventas</span>
+  → <span class="n">🧩 junta</span> → <span class="n">🛡️ auditor</span>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="sum" id="sum">
+  <div class="par">En paralelo tardó<br><b id="tpar">–</b> <span>(lo que tardó el más lento)</span></div>
+  <div>Uno detrás del otro hubiera tardado<br><b id="tseq">–</b> <span>(la suma de los tres, aprox.)</span></div>
+</div>
+<div class="foot">Esta página mira la carpeta <code>salidas/</code> cada 2 segundos y muestra cada gráfico apenas el subagente lo escribe. Abrila en Chrome o Edge. Apretá <b>▶</b> cuando mandás el pedido.</div>
+
+<script>
+(function(){
+var SLOTS=[
+  {who:"graficador #1",what:"inflación mensual",src:"salidas/grafico_ipc_2025.html"},
+  {who:"graficador #2",what:"dólar oficial",src:"salidas/grafico_dolar_2025.html"},
+  {who:"graficador #3",what:"ventas por sucursal",src:"salidas/grafico_ventas_2025.html"}
+];
+var t0=null, arrivals=[];
+function fmt(ms){var s=Math.round(ms/1000),m=Math.floor(s/60);s=s%60;return (m<10?"0":"")+m+":"+(s<10?"0":"")+s;}
+setInterval(function(){ if(t0) document.getElementById("clock").textContent=fmt(Date.now()-t0); },250);
+document.getElementById("go").onclick=function(){ t0=Date.now(); arrivals=[]; document.getElementById("sum").classList.remove("show");
+  SLOTS.forEach(function(s,i){ if(s.ok) { s.el.querySelector(".st").textContent="ya estaba"; } }); };
+var grid=document.getElementById("grid");
+SLOTS.forEach(function(s,i){
+  var el=document.createElement("div"); el.className="slot"; s.el=el;
+  el.innerHTML='<div class="top"><span class="who">'+s.who+'</span><span class="what">· '+s.what+'</span><span class="st">⏳ trabajando…</span><button class="re" title="Recargar">↻</button></div><div class="frame"></div>';
+  grid.appendChild(el);
+  el.querySelector(".re").onclick=function(){ s.ok=false; el.classList.remove("ok"); load(s,i); };
+  load(s,i);
+});
+function load(s,i){
+  var fr=s.el.querySelector(".frame");
+  fr.innerHTML='<object type="text/html" data="'+s.src+'?t='+Date.now()+'"><div class="fb"><div class="dots"><span></span><span></span><span></span></div><div>esperando a <b>'+s.who+'</b></div><code>'+s.src+'</code></div></object>';
+  clearTimeout(s.tm);
+  s.tm=setTimeout(function(){ check(s,i); },700);
+}
+function check(s,i){
+  var fb=s.el.querySelector(".fb");
+  if(fb && fb.offsetHeight>0){ s.tm=setTimeout(function(){ load(s,i); },1300); return; }
+  s.ok=true; s.el.classList.add("ok");
+  document.getElementById("f"+i).classList.add("ok");
+  var now=new Date(), hh=now.toTimeString().slice(0,8);
+  var txt="✅ llegó "+hh;
+  if(t0){ var d=Date.now()-t0; arrivals[i]=d; txt="✅ llegó a los "+fmt(d); }
+  s.el.querySelector(".st").textContent=txt;
+  summary();
+}
+function summary(){
+  if(!t0) return;
+  var a=arrivals.filter(function(x){return x>0;}); if(a.length<SLOTS.length) return;
+  document.getElementById("tpar").textContent=fmt(Math.max.apply(null,a));
+  document.getElementById("tseq").textContent="≈ "+fmt(a.reduce(function(x,y){return x+y;},0));
+  document.getElementById("sum").classList.add("show");
+}
+document.getElementById("reall").onclick=function(){ SLOTS.forEach(function(s,i){ s.ok=false; s.el.classList.remove("ok"); document.getElementById("f"+i).classList.remove("ok"); s.el.querySelector(".st").textContent="⏳ trabajando…"; load(s,i); }); };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inflación mensual 2025</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{display:flex;flex-direction:column;padding:16px;box-sizing:border-box}
+  h1{font-size:20px;font-weight:600;margin:0 0 8px;color:#222}
+  #w{height:85vh;position:relative}
+  p{font-size:11px;color:#9AA0A6;margin:8px 0 0}
+</style>
+</head>
+<body>
+<h1>La inflación mensual tocó 3,73 % en marzo y cerró el año en 2,85 %</h1>
+<div id="w"><canvas id="c"></canvas></div>
+<p>Fuente: INDEC vía datos.gob.ar · ene–dic 2025</p>
+<script>
+const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const v=[2.21,2.40,3.73,2.78,1.50,1.62,1.90,1.88,2.08,2.34,2.47,2.85];
+const AZ='#2B5C8F',TC='#B24A24',GR='#9AA0A6';
+const fmt=n=>n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
+const hi=i=>i===2||i===11; // pico (mar) y último valor (dic)
+Chart.defaults.font.family='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+new Chart(document.getElementById('c'),{
+  type:'line',
+  data:{labels:meses,datasets:[{data:v,borderColor:AZ,borderWidth:3,tension:0,
+    pointRadius:c=>hi(c.dataIndex)?8:4,
+    pointBackgroundColor:c=>hi(c.dataIndex)?TC:AZ,
+    pointBorderColor:c=>hi(c.dataIndex)?TC:AZ}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    layout:{padding:{top:24,right:16}},
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>fmt(c.parsed.y)}}},
+    scales:{
+      y:{min:0,title:{display:true,text:'Variación mensual (%)',color:GR},
+        ticks:{color:GR,callback:x=>fmt(x)},grid:{color:'#eee'}},
+      x:{ticks:{color:GR},grid:{display:false}}}},
+  plugins:[{id:'lbl',afterDatasetsDraw(ch){
+    const{ctx}=ch;ctx.save();ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';
+    ch.getDatasetMeta(0).data.forEach((p,i)=>{
+      ctx.fillStyle=hi(i)?TC:GR;ctx.fillText(fmt(v[i]),p.x,p.y-14);});
+    ctx.restore();}}]
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inflación mensual 2025</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  body{display:flex;flex-direction:column;padding:12px 24px;box-sizing:border-box}
+  h1{font-size:22px;margin:0 0 8px;color:#222;font-weight:600}
+  #w{position:relative;height:88vh;min-height:300px}
+  p{margin:6px 0 0;font-size:12px;color:#9AA0A6}
+</style>
+</head>
+<body>
+<h1>Inflación mensual 2025: pico de 3,7 % en marzo, cierre en 2,9 %</h1>
+<div id="w"><canvas id="c"></canvas></div>
+<p>Fuente: INDEC vía datos.gob.ar · ene–dic 2025. Variación mensual del IPC, en % (valores ya expresados en porcentaje).</p>
+<script>
+const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const v=[2.21,2.40,3.73,2.78,1.50,1.62,1.90,1.88,2.08,2.34,2.47,2.85];
+const AZ='#2B5C8F',TC='#B24A24';
+const hi=i=>i===2||i===11;
+const fmt=n=>n.toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:2})+' %';
+const etiquetas={id:'et',afterDatasetsDraw(ch){
+  const x=ch.ctx;x.save();x.font='600 14px system-ui,sans-serif';x.fillStyle=TC;x.textAlign='center';
+  ch.getDatasetMeta(0).data.forEach((p,i)=>{if(hi(i))x.fillText(fmt(v[i]),p.x,p.y-12)});x.restore();}};
+new Chart(document.getElementById('c'),{
+  type:'line',plugins:[etiquetas],
+  data:{labels:meses,datasets:[{data:v,borderColor:AZ,borderWidth:3,tension:0,
+    pointRadius:c=>hi(c.dataIndex)?8:4,
+    pointBackgroundColor:c=>hi(c.dataIndex)?TC:AZ,
+    pointBorderColor:c=>hi(c.dataIndex)?TC:AZ}]},
+  options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:24}},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.parsed.y)}}},
+    scales:{y:{beginAtZero:true,min:0,max:4,title:{display:true,text:'Variación mensual del IPC (%)'},
+      ticks:{callback:n=>fmt(n)}},x:{grid:{display:false}}}}
+});
+</script>
+</body>
+</html>

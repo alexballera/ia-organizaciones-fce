@@ -1,0 +1,2 @@
+Acá los subagentes guardan lo que producen (CSVs, gráficos, partes de estado).
+Vaciá esta carpeta antes de la clase, salvo este archivo.

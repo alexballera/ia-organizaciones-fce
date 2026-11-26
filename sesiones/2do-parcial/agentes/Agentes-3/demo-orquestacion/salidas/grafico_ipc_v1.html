@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Inflación mensual 2025</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>body{margin:0;font-family:sans-serif}#w{height:90vh;padding:1vh 2vw}</style></head>
+<body><div id="w"><canvas id="c"></canvas></div>
+<script>
+new Chart(document.getElementById('c'),{type:'line',
+data:{labels:['2025-01','2025-02','2025-03','2025-04','2025-05','2025-06','2025-07','2025-08','2025-09','2025-10','2025-11','2025-12'],
+datasets:[{label:'Variación mensual (%)',data:[2.21,2.40,3.73,2.78,1.50,1.62,1.90,1.88,2.08,2.34,2.47,2.85],borderColor:'#1f77b4'}]},
+options:{maintainAspectRatio:false,plugins:{title:{display:true,text:'Inflación mensual 2025'}},scales:{y:{beginAtZero:true}}}});
+</script></body></html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Dólar oficial 2025</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{display:flex;flex-direction:column;padding:16px;box-sizing:border-box}
+  h1{font-size:20px;font-weight:600;margin:12px 0 4px;color:#222}
+  .box{position:relative;height:88vh}
+  .pie{font-size:11px;color:#9AA0A6;margin:6px 0}
+</style>
+</head>
+<body>
+<h1>Dólar oficial: promedio de dic $ 1.471, 38,5 % más que en ene</h1>
+<div class="box"><canvas id="c"></canvas></div>
+<div class="pie">Fuente: BNA vía datos.gob.ar · promedio mensual, ene–dic 2025</div>
+<script>
+const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const v=[1062.48,1077.76,1088.38,1140.90,1166.61,1196.33,1284.03,1340.65,1420.50,1463.39,1453.67,1471.13];
+const AZUL='#2B5C8F',TERRA='#B24A24';
+const pesos=n=>'$ '+Math.round(n).toLocaleString('es-AR');
+const last=v.length-1;
+// etiqueta de valor solo en el primer y el último punto
+const etiquetas={id:'et',afterDatasetsDraw(ch){
+  const {ctx}=ch,m=ch.getDatasetMeta(0);
+  ctx.save();ctx.font='bold 13px system-ui,sans-serif';ctx.textAlign='center';
+  [0,last].forEach(i=>{ctx.fillStyle=i===last?TERRA:AZUL;
+    ctx.fillText(pesos(v[i]),m.data[i].x,m.data[i].y-14);});
+  ctx.restore();}};
+Chart.defaults.font.family='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+new Chart(document.getElementById('c'),{
+  type:'line',
+  data:{labels:meses,datasets:[{data:v,borderColor:AZUL,backgroundColor:AZUL,borderWidth:3,tension:0,
+    pointRadius:ctx=>ctx.dataIndex===last?7:4,
+    pointBackgroundColor:ctx=>ctx.dataIndex===last?TERRA:AZUL,
+    pointBorderColor:ctx=>ctx.dataIndex===last?TERRA:AZUL}]},
+  options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:24,right:20}},
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>pesos(c.parsed.y)+' (promedio del mes)'}}},
+    scales:{
+      y:{beginAtZero:true,min:0,title:{display:true,text:'$ por US$ (promedio mensual, nominal)',color:'#9AA0A6'},
+         ticks:{callback:pesos,color:'#9AA0A6'},grid:{color:'#eee'}},
+      x:{grid:{display:false},ticks:{color:'#9AA0A6'}}}},
+  plugins:[etiquetas]
+});
+</script>
+</body>
+</html>

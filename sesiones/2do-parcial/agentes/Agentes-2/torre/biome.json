@@ -1,0 +1,6 @@
+{
+  "files": { "includes": ["src/**", "web/**", "tests/**", "e2e/**", "scripts/**", "*.ts", "!dist", "!fixtures"] },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": { "enabled": true }
+}

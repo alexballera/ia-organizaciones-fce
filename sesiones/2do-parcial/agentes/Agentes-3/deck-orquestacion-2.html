@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orquestación de agentes II — Agentes · Práctica</title>
+<style>
+:root{
+  --bg:#FBFAF7; --card:#FFFFFF; --ink:#12141A; --body:#3C424B; --mute:#787F89;
+  --navy:#173B5E; --terra:#B24A24; --green:#1F6B4D; --line:#E2DFD8; --hl:#FDF3E7;
+  --blue:#2B5C8F; --blue-bg:#E7EFF8; --terra-bg:#FBEDE6; --green-bg:#E6F3EE; --grey-bg:#F3F1EC;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:clamp(20px,3vw,52px) clamp(24px,4vw,74px);animation:fade .3s ease}
+.slide.on{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kicker{font-size:clamp(10px,.95vw,13px);letter-spacing:.2em;text-transform:uppercase;color:var(--terra);font-weight:700;margin-bottom:clamp(7px,1.2vh,15px)}
+h1{font-size:clamp(30px,4.6vw,66px);line-height:1.06;font-weight:750;letter-spacing:-.02em}
+h2{font-size:clamp(22px,2.7vw,40px);line-height:1.14;font-weight:700;letter-spacing:-.018em;margin-bottom:clamp(10px,1.8vh,22px)}
+h1 em,h2 em{font-style:normal;color:var(--terra)}
+p.lead{font-size:clamp(15px,1.55vw,23px);line-height:1.5;color:var(--body);max-width:42em}
+.sub{font-size:clamp(11.5px,1.1vw,16px);color:var(--mute);margin-top:clamp(10px,1.8vh,20px);line-height:1.55}
+.sub b{color:var(--body)}
+.quote{border-left:3px solid var(--terra);padding-left:clamp(13px,1.5vw,24px);margin-top:clamp(12px,2vh,24px);font-size:clamp(14.5px,1.45vw,21px);line-height:1.45;font-weight:600;max-width:42em}
+.quote em{font-style:normal;color:var(--terra)}
+.cover,.divider{background:var(--navy);color:#fff}
+.cover{justify-content:flex-end}
+.cover .kicker,.divider .kicker{color:#E9A882}
+.cover h1,.divider h1{color:#fff;max-width:15em}
+.cover p.lead,.divider p.lead{color:#B9C6D4;margin-top:20px}
+.cover .meta{margin-top:clamp(24px,5vh,56px);font-size:clamp(12px,1.1vw,16px);color:#7F93A8;border-top:1px solid #2C5279;padding-top:18px}
+.divider .num{font-size:clamp(70px,10vw,150px);font-weight:800;color:#2C5279;line-height:1;margin-bottom:10px}
+.grid{display:grid;gap:clamp(8px,1.05vw,16px);margin-top:clamp(5px,1vh,12px)}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(11px,1.3vw,20px)}
+.card h3{font-size:clamp(13.5px,1.35vw,20px);font-weight:700;margin-bottom:7px;line-height:1.25}
+.card p,.card li{font-size:clamp(12px,1.14vw,17px);line-height:1.45;color:var(--body)}
+.card ul{padding-left:1.1em}
+.card .tag{font-size:clamp(9px,.8vw,11.5px);font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--terra);display:block;margin-bottom:5px}
+.card.navy{border-left:3px solid var(--navy)}
+.card.terra{border-left:3px solid var(--terra)}
+.card.green{border-left:3px solid var(--green)}
+.big-ico{font-size:clamp(20px,2vw,30px);margin-bottom:6px;display:block}
+.pill{display:inline-block;border-radius:100px;padding:2px 10px;font-size:clamp(9.5px,.85vw,12.5px);font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.pill.new{background:var(--terra);color:#fff}
+.pill.seen{background:var(--grey-bg);color:var(--body)}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.prompt{background:#12212F;color:#E4EAF0;border-radius:12px;padding:clamp(12px,1.4vw,22px);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:clamp(11px,1.05vw,15.5px);line-height:1.6;white-space:pre-wrap}
+.prompt .c{color:#7F93A8}
+.prompt .k{color:#F2C38F;font-weight:700}
+.btn{font-family:inherit;font-weight:700;font-size:clamp(11.5px,1vw,14.5px);border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;transition:all .2s}
+.btn:hover{border-color:var(--ink)}
+.btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.go{background:var(--terra);color:#fff;border-color:var(--terra)}
+
+/* ---------- espectro ---------- */
+.spec{position:relative;margin:clamp(20px,4vh,44px) 0 10px}
+.spec .bar{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--navy),#9AA7B5 50%,var(--terra))}
+.spec .ends{display:flex;justify-content:space-between;margin-top:10px;font-weight:700;font-size:clamp(13px,1.3vw,19px)}
+.spec .ends span:first-child{color:var(--navy)}.spec .ends span:last-child{color:var(--terra)}
+.spec .mk{position:absolute;top:-8px;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--ink);transform:translateX(-50%);cursor:pointer;transition:transform .2s}
+.spec .mk:hover,.spec .mk.sel{transform:translateX(-50%) scale(1.2)}
+.spec .mk.sel{background:var(--ink)}
+.spec .lab{position:absolute;top:-44px;transform:translateX(-50%);font-size:clamp(10.5px,.95vw,13.5px);font-weight:700;white-space:nowrap;color:var(--body)}
+.specbox{min-height:110px}
+
+/* ---------- simulador ---------- */
+.sim{display:grid;grid-template-columns:clamp(160px,13vw,210px) 1fr clamp(240px,21vw,330px);gap:clamp(10px,1.2vw,18px);align-items:stretch;margin-top:4px}
+.tabs{display:flex;flex-direction:column;gap:8px}
+.tabs .btn{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.tabs .btn .pill{font-size:9.5px;padding:1px 7px}
+.tabs .btn.on .pill.seen{background:#3C424B;color:#fff}
+.stage{background:#fff;border:1px solid var(--line);border-radius:14px;position:relative;min-height:clamp(260px,46vh,440px)}
+.stage svg{width:100%;height:100%;position:absolute;inset:0}
+.stage .clock{position:absolute;right:14px;bottom:10px;font:700 clamp(14px,1.4vw,20px) ui-monospace,Menlo,Consolas,monospace;color:var(--navy)}
+.stage .play{position:absolute;left:14px;bottom:10px}
+.nd rect{fill:#fff;stroke:#D6D2C9;stroke-width:1.6;transition:all .25s}
+.nd text{font-size:21px;font-weight:700;fill:var(--ink);text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.nd text.ic{font-size:30px}
+.nd text.sm{font-size:15px;font-weight:600;fill:var(--mute)}
+.nd.io rect{fill:var(--grey-bg);stroke-dasharray:5 4}
+.nd.boss rect{fill:#12141A;stroke:#12141A}.nd.boss.done rect{fill:#12141A;stroke:var(--green);stroke-width:4}.nd.boss.work rect{fill:#12141A;stroke:var(--terra);stroke-width:4}.nd.boss text{fill:#fff}.nd.boss text.sm{fill:#B9C0CA}
+.nd.work rect{stroke:var(--terra);stroke-width:3;fill:#FFF6F1}
+.nd.done rect{stroke:var(--green);stroke-width:2.4;fill:var(--green-bg)}
+.nd.dim{opacity:.3}
+.ed{fill:none;stroke:#DCD7CE;stroke-width:2}
+.ed.hot{stroke:var(--terra);stroke-width:3}
+.ed.back{stroke:var(--green);stroke-width:3;stroke-dasharray:6 5}
+.dot{fill:var(--terra)}
+.dot.back{fill:var(--green)}
+.score{font:800 30px ui-monospace,Menlo,Consolas,monospace;fill:var(--terra);text-anchor:middle}
+.info .card{height:100%}
+.info h3{font-size:clamp(16px,1.6vw,23px)}
+.info .row{margin-top:10px;font-size:clamp(11.5px,1.08vw,15.5px);line-height:1.45;color:var(--body)}
+.info .row b{display:block;font-size:clamp(9px,.78vw,11px);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+
+/* ---------- carrera ---------- */
+.race{background:#fff;border:1px solid var(--line);border-radius:14px;padding:clamp(12px,1.4vw,22px)}
+.lane{display:grid;grid-template-columns:clamp(120px,13vw,190px) 1fr clamp(60px,6vw,90px);gap:12px;align-items:center;margin:8px 0}
+.lane .nm{font-weight:700;font-size:clamp(12px,1.15vw,16px)}
+.track{position:relative;height:clamp(54px,8vh,80px);background:var(--grey-bg);border-radius:8px;overflow:hidden}
+.seg{position:absolute;height:28%;border-radius:5px;width:0;transition:width linear;display:flex;align-items:center;padding-left:6px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden}
+.seg.a{background:var(--blue)}.seg.b{background:#4E7FB0}.seg.c{background:#7FA3C8}.seg.j{background:var(--ink)}
+.lane .t{font:800 clamp(15px,1.5vw,22px) ui-monospace,Menlo,Consolas,monospace;text-align:right}
+
+/* ---------- diagramas varios ---------- */
+.flowrow{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1vw,14px);flex-wrap:wrap}
+.box{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:700;font-size:clamp(11.5px,1.1vw,15.5px);text-align:center}
+.box.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.box.t{border-top:4px solid var(--terra)}
+.box.b{border-top:4px solid var(--blue)}
+.arr{color:#B9B4AA;font-size:clamp(16px,1.6vw,24px)}
+.stack{display:flex;flex-direction:column;gap:6px}
+.vers{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:center}
+.vers .v{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+.vers .v h4{font-size:clamp(10.5px,.95vw,13.5px);margin-bottom:4px;line-height:1.3;min-height:2.6em}
+.vers .v .sc{font:800 clamp(14px,1.4vw,20px) ui-monospace,Menlo,Consolas,monospace;color:var(--terra);margin-top:4px}
+.vers svg{width:100%;height:auto;display:block}
+.topo svg{width:100%;height:auto;display:block;margin:6px 0 4px}
+.quiz .card{cursor:pointer;transition:all .2s;min-height:clamp(96px,15vh,150px)}
+.quiz .card:hover{border-color:var(--ink)}
+.quiz .ans{display:none;margin-top:8px;font-weight:800;color:var(--terra);font-size:clamp(13px,1.25vw,18px)}
+.quiz .card.open{background:var(--hl);border-color:var(--terra)}
+.quiz .card.open .ans{display:block}
+.quiz .card .ans small{display:block;font-weight:500;color:var(--body);font-size:.8em;margin-top:3px}
+.stat{font-size:clamp(34px,4.6vw,70px);font-weight:800;letter-spacing:-.02em;line-height:1}
+.stat small{font-size:.35em;font-weight:700;color:var(--mute);letter-spacing:0}
+
+/* ---------- chrome ---------- */
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--terra);z-index:20;transition:width .25s}
+.nav{position:fixed;bottom:12px;right:20px;font-size:12px;color:var(--mute);letter-spacing:.06em;z-index:20;user-select:none}
+.notes{position:fixed;left:0;right:0;bottom:0;background:#12141A;color:#E4EAF0;padding:12px 24px 14px;font-size:14.5px;line-height:1.55;z-index:30;transform:translateY(100%);transition:transform .25s;max-height:46vh;overflow:auto;white-space:pre-line}
+.notes.show{transform:none}
+.notes b.h{color:#F2C38F;letter-spacing:.1em;font-size:11px;text-transform:uppercase;margin-right:8px}
+.note{display:none}
+@media (max-width:900px){.sim{grid-template-columns:1fr}.g3,.g4{grid-template-columns:1fr 1fr}.tabs{flex-direction:row;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 · PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Agentes · Práctica · Tecnicatura en datos · 29/10</div>
+  <h1>Orquestación de agentes <em style="color:#E9A882">II</em></h1>
+  <p class="lead">Ya tenemos un equipo. Hoy: cómo se organiza para trabajar. Dos formas nuevas, en vivo, con el mismo agente del 24/09.</p>
+  <div class="meta">← → navegar · F pantalla completa · N notas</div>
+  <div class="note">Encuadre (1 min): hoy es simple a propósito. Una idea, dos patrones nuevos y los vemos funcionar sobre la carpeta que ya conocen (analista-datos, la de la inflación y las ventas que no cerraban).
+Si alguien pregunta por la Torre: la Torre era para VER a muchos agentes. Hoy vemos cómo se REPARTEN el trabajo.</div>
+</section>
+
+<!-- 2 · DÓNDE QUEDAMOS -->
+<section class="slide">
+  <div class="kicker">Dónde quedamos</div>
+  <h2>Ya armamos un equipo. Ya lo <em>miramos trabajar</em>.</h2>
+  <div class="grid g3">
+    <div class="card navy"><span class="tag">24/09 · Un agente, un equipo</span><h3>🧭 Un orquestador + especialistas</h3><p>El orquestador lee las <b>descripciones</b> y decide a quién llamar. Cada subagente arranca de cero, con su modelo y sus permisos.</p></div>
+    <div class="card navy"><span class="tag">22/10 · La torre de control</span><h3>🗼 Ver qué hace cada uno</h3><p>Con varios agentes a la vez, el problema es saber a cuál mirar. Hooks, estados y el humano que aprueba.</p></div>
+    <div class="card terra"><span class="tag">Hoy</span><h3>🧩 Cómo se reparten el trabajo</h3><p>¿Uno detrás del otro? ¿Todos a la vez? ¿Uno hace y otro corrige? <b>La forma del equipo cambia el resultado.</b></p></div>
+  </div>
+  <div class="quote">No hace falta un agente más inteligente. Muchas veces hace falta <em>organizar mejor</em> a los que ya tenés.</div>
+  <div class="note">Repaso de 2 minutos, sin volver a explicar. Solo nombrar:
+- 24/09: subagente = herramienta que por dentro es otro agente. El orquestador elige leyendo descripciones (el "menú").
+- 22/10: con muchos agentes, el cuello de botella sos vos. Por eso la Torre.
+Pregunta puente: "si tengo 3 especialistas, ¿los hago trabajar uno detrás del otro o todos a la vez?"</div>
+</section>
+
+<!-- 3 · LA PREGUNTA -->
+<section class="slide" id="s-spec">
+  <div class="kicker">La pregunta de hoy</div>
+  <h2>¿Quién decide <em>el próximo paso</em>?</h2>
+  <div class="spec" id="spec">
+    <div class="bar"></div>
+    <div class="ends"><span>El código · flujo fijo</span><span>El modelo · agente</span></div>
+  </div>
+  <div class="specbox card" id="specbox" style="margin-top:22px"><p class="sub" style="margin:0">Tocá un punto de la línea.</p></div>
+  <div class="note">La idea organizadora de la clase. Todo sistema con IA está en algún punto de esta línea:
+- A la izquierda, el código decide el orden (un script, un flujo de n8n): predecible, barato, pero rígido.
+- A la derecha, el modelo decide qué hacer después según lo que va viendo: flexible, pero más caro y menos predecible.
+Anthropic lo llama "workflows" vs. "agents" (artículo "Building effective agents", dic. 2024).
+Regla práctica: corré a la derecha solo lo que necesita decidir. Lo mecánico, con código.
+Tocá los 4 puntos: script_datos.py (24/09) · un flujo fijo · el loop del 22/10 (el código relanza, el modelo elige tarea) · analista-datos (decide todo).</div>
+</section>
+
+<!-- 4 · SIMULADOR -->
+<section class="slide" id="s-sim">
+  <div class="kicker">Cinco formas de organizar el trabajo</div>
+  <h2 style="margin-bottom:10px">Mismo equipo, <em>distinta forma</em></h2>
+  <div class="sim">
+    <div class="tabs" id="tabs"></div>
+    <div class="stage" id="stage">
+      <svg id="svg" viewBox="0 0 1000 440" preserveAspectRatio="xMidYMid meet"></svg>
+      <button class="btn go play" id="play">▶ Ver</button>
+      <div class="clock" id="simclock">0,0 s</div>
+    </div>
+    <div class="info" id="info"></div>
+  </div>
+  <div class="note">El mapa de toda la clase. Recorrer las 5 pestañas con ▶ (también: teclas 1–5 eligen, Enter reproduce).
+- Cadena: el orden es fijo y cada uno usa lo del anterior. La conocen: es un script.
+- Ruteo: lo vieron el 24/09 (el orquestador elige leyendo descripciones).
+- Paralelo: NUEVO. Mirar el reloj: tarda lo que el más lento, no la suma.
+- Orquestador-trabajadores: es el analista-datos del 24/09. La diferencia con paralelo: el plan NO está fijo, decide según lo que le vuelve.
+- Evaluador ↔ optimizador: NUEVO. Uno hace, otro critica con criterio, se repite con corte. El loop del 22/10 era esto con un test como crítico.
+Fuente de los 5 nombres: Anthropic, "Building effective agents" (2024). Las analogías de cocina son para fijar, no para discutir.
+Pregunta al aula antes de cada ▶: "¿cuál va a tardar más?"</div>
+</section>
+
+<!-- 5 · DIVIDER PARALELO -->
+<section class="slide divider">
+  <div class="num">01</div>
+  <div class="kicker">Patrón nuevo</div>
+  <h1>Paralelo: <em style="color:#E9A882">todos a la vez</em>, después se junta</h1>
+  <p class="lead">Abanico que se abre (fan-out) y se cierra (fan-in).</p>
+  <div class="note">Transición. 10 segundos.</div>
+</section>
+
+<!-- 6 · PARALELO EXPLICADO -->
+<section class="slide" id="s-race">
+  <div class="kicker">Paralelo · por qué conviene</div>
+  <h2>Tarda lo que tarda <em>el más lento</em>, no la suma</h2>
+  <div class="race">
+    <div class="lane"><div class="nm">Uno detrás del otro</div><div class="track" id="tr-seq"></div><div class="t" id="t-seq">0 s</div></div>
+    <div class="lane"><div class="nm">En paralelo</div><div class="track" id="tr-par"></div><div class="t" id="t-par">0 s</div></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button class="btn go" id="race-go">▶ Largar</button><span class="sub" style="margin:0">3 graficadores (40 s, 55 s y 30 s) + juntar (10 s)</span></div>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card navy"><span class="tag">Sabor 1 · seccionar</span><h3>Cada uno, una parte</h3><p>Tres gráficos de un tablero. 40 PDFs repartidos en 4.</p></div>
+    <div class="card navy"><span class="tag">Sabor 2 · votar</span><h3>Todos lo mismo, y se compara</h3><p>Tres auditores revisan el mismo archivo sin verse. Si coinciden, más confianza.</p></div>
+    <div class="card terra"><span class="tag">La regla</span><h3>Solo lo que no depende de otro</h3><p>Si el gráfico necesita el CSV limpio, primero se limpia. Eso <b>no</b> va en paralelo.</p></div>
+  </div>
+  <div class="note">Apretar ▶ Largar: arriba suma 40+55+30+10 = 135 s; abajo 55+10 = 65 s.
+Dos sabores (nombres de Anthropic: sectioning y voting):
+- Seccionar: cada agente hace una parte distinta. Gana tiempo y cada uno tiene contexto limpio.
+- Votar: todos hacen lo mismo y se compara. Gana confianza (como pedir tres presupuestos).
+La regla de oro: paralelo solo entre cosas independientes. Si B necesita el resultado de A, es cadena.
+En Claude Code: el orquestador lanza varios subagentes en el mismo mensaje y espera a que vuelvan todos. Lo vamos a ver ahora.</div>
+</section>
+
+<!-- 7 · DEMO A -->
+<section class="slide">
+  <div class="kicker">En vivo · demo A</div>
+  <h2>Un tablero, <em>tres graficadores a la vez</em></h2>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr;align-items:start">
+    <div>
+      <div class="prompt"><span class="c"># en Claude Code, carpeta demo-orquestacion</span>
+Armame el tablero 2025 con tres gráficos: inflación mensual, dólar oficial y ventas por sucursal. Los datos están en datos/ (mirá datos/LEEME.txt). Que lo hagan tres graficadores en paralelo y guardalos como salidas/grafico_ipc_2025.html, salidas/grafico_dolar_2025.html y salidas/grafico_ventas_2025.html.</div>
+      <p class="sub">Plan esperado: <span class="mono">🧭 [graficador ∥ graficador ∥ graficador] → auditor</span></p>
+    </div>
+    <div class="stack">
+      <div class="card"><span class="tag">Mirá 1 · Claude Code</span><p>Los tres subagentes <b>corriendo a la vez</b>.</p></div>
+      <div class="card"><span class="tag">Mirá 2 · tablero.html</span><p>Los gráficos <b>van llegando</b> solos. Al final: paralelo vs. uno detrás del otro.</p></div>
+      <div class="card terra"><span class="tag">Pregunta</span><p><b>¿Los tres gráficos combinan entre sí?</b></p></div>
+    </div>
+  </div>
+  <div class="note">Antes: tablero.html abierto en Chrome (pestaña al lado del deck). Apretar ▶ Largar el reloj al mandar el prompt.
+Mientras corre: mostrar la regla 8 de CLAUDE.md ("lanzalos todos juntos, en el mismo mensaje").
+Si los lanza de a uno: es una buena lección, el orquestador DECIDE. Recordale la regla 8.
+Al final, la pregunta: ¿combinan? Casi seguro que no del todo (colores, títulos, formato de meses). Eso lleva a la slide siguiente.
+Plan B: plan-b/tablero.html ya resuelto.</div>
+</section>
+
+<!-- 7b · DEMO A · EL LOOP -->
+<section class="slide" id="s-loop">
+  <div class="kicker">Demo A · lo que pasó adentro</div>
+  <h2 style="margin-bottom:10px">Paralelo, y después <em>el loop del auditor</em></h2>
+  <div class="sim" style="grid-template-columns:1fr clamp(240px,21vw,330px)">
+    <div class="stage">
+      <svg id="lsvg" viewBox="0 0 1160 440" preserveAspectRatio="xMidYMid meet"></svg>
+      <button class="btn go play" id="lplay">▶ Ver</button>
+      <div class="clock" id="lclock">0,0 s</div>
+    </div>
+    <div class="info"><div class="card">
+      <h3>🔁 Paralelo + auditor</h3>
+      <div class="row"><b>Ronda 1</b>Los 3 graficadores a la vez → auditor: ⚠️ 3 observaciones, ningún número mal.</div>
+      <div class="row"><b>Qué observó</b>Dólar: el título no decía "promedio". Ventas: fuente vaga y un gris fuera de la paleta.</div>
+      <div class="row"><b>Ronda 2</b>Vuelven solo los 2 observados, otra vez a la vez → auditor: ✅</div>
+      <div class="row"><b>El corte</b>Máximo 2 rondas (regla 3). Si sigue observado, se entrega igual y se dice qué quedó.</div>
+    </div></div>
+  </div>
+  <div class="note">Corrida de ensayo del 29/10. En vivo puede salir distinto: contar lo que haya salido.
+Plan real: [graficador ∥ graficador ∥ graficador] → auditor ⚠️ → [graficador ∥ graficador] → auditor ✅
+Dos patrones juntos: paralelo para HACER, un loop para CONTROLAR. Es el evaluador ↔ optimizador de la parte 02, pero con un auditor que aprueba o rechaza (no puntúa).
+Señalar con ▶ (o Enter):
+- El auditor no corrige: observa. Las flechas verdes = el orquestador vuelve a llamar al graficador (regla 3).
+- En la ronda 2 vuelven solo los observados, y otra vez a la vez (regla 8). El #1 queda verde.
+- El corte: máximo 2 rondas. Lo que quedó se dice al entregar: el pie de ventas no aclara que el total de Norte ya descuenta la devolución.
+Pregunta al aula: "¿y si en la ronda 2 el auditor sigue observando?"</div>
+</section>
+
+<!-- 8 · LO QUE SE ROMPE -->
+<section class="slide">
+  <div class="kicker">Lo que se rompe en paralelo</div>
+  <h2>No se ven entre ellos: <em>cada uno decide solo</em></h2>
+  <div class="grid g2" style="align-items:stretch">
+    <div class="card">
+      <span class="tag">Lo que pasó</span>
+      <div class="flowrow" style="justify-content:flex-start;gap:8px;margin:8px 0 12px">
+        <div class="box b">📈 #1<br><small style="font-weight:500">azul · "ene"</small></div>
+        <div class="box" style="border-top:4px solid #2E8B57">📈 #2<br><small style="font-weight:500">verde · "2025-01"</small></div>
+        <div class="box t">📈 #3<br><small style="font-weight:500">naranja · sin título</small></div>
+      </div>
+      <p>Cada decisión chiquita (color, formato, título) es una decisión que <b>los otros no conocen</b>. Juntas, no combinan.</p>
+    </div>
+    <div class="card green">
+      <span class="tag">El arreglo · demo A2</span>
+      <div class="prompt" style="margin:6px 0 10px">Rehacé los tres en paralelo, pero pasales a los tres la guía datos/estilo.md.</div>
+      <p>No cambiamos a ningún agente. Cambiamos <b>qué contexto comparten</b>.</p>
+    </div>
+  </div>
+  <div class="quote">En paralelo, pasá también <em>las decisiones</em>, no solo las tareas.</div>
+  <div class="note">El ejemplo de la izquierda es ilustrativo; usar lo que haya salido en vivo.
+De dónde sale la idea: Cognition (los de Devin) escribieron "Don't build multi-agents" (2025). Su ejemplo: le piden a dos subagentes partes de un juego tipo Flappy Bird; uno hace un fondo estilo Mario y el otro un pájaro que no tiene nada que ver. Principio: "las acciones llevan decisiones implícitas; decisiones que chocan dan malos resultados".
+Correr A2 si hay tiempo (3 min) y apretar ↻ Recargar en el tablero (los archivos se sobrescriben).</div>
+</section>
+
+<!-- 9 · DIVIDER EVALUADOR -->
+<section class="slide divider">
+  <div class="num">02</div>
+  <div class="kicker">Patrón nuevo</div>
+  <h1>Evaluador ↔ optimizador: <em style="color:#E9A882">uno hace, otro critica</em></h1>
+  <p class="lead">Y se repite, hasta que alcanza o hasta el tope.</p>
+  <div class="note">Transición. 10 segundos.</div>
+</section>
+
+<!-- 10 · EVALUADOR EXPLICADO -->
+<section class="slide">
+  <div class="kicker">Evaluador ↔ optimizador · cómo funciona</div>
+  <h2>Mejorar por rondas, <em>con criterio y con tope</em></h2>
+  <div class="vers" id="vers"></div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card navy"><span class="tag">1 · Criterio escrito</span><p>El crítico puntúa con <b>6 puntos fijos</b> (critico.md). Sin criterio, opina.</p></div>
+    <div class="card navy"><span class="tag">2 · De a poco</span><p><b>Máximo 3 cambios</b> por ronda, los que más suman primero.</p></div>
+    <div class="card navy"><span class="tag">3 · Corte</span><p>Para en <b>6/6 o en la v3</b>. Sin tope, el loop no termina.</p></div>
+  </div>
+  <p class="sub">¿Y el <b>auditor</b> del 24/09? Aprueba o rechaza. El <b>crítico</b> dice cómo mejorar y cuánto falta.</p>
+  <div class="note">Este es el patrón que más usan sin saberlo: "hacelo, revisalo, mejoralo".
+Las tres piezas que lo hacen funcionar (si falta una, falla):
+1. Criterio escrito: el crítico tiene una lista. Si no, cada ronda opina distinto.
+2. Cambios acotados: si cambia todo de golpe, no se sabe qué mejoró.
+3. Corte: puntaje máximo o tope de rondas. Es la regla 3 del 24/09 ("máximo 2 rondas") y lo del 22/10 (el Stop hook: el crítico era el test).
+Mostrar critico.md (es corto) y la regla 9 de CLAUDE.md.
+Los mini gráficos son la versión pregrabada: muestran a qué vamos.</div>
+</section>
+
+<!-- 11 · DEMO B -->
+<section class="slide">
+  <div class="kicker">En vivo · demo B</div>
+  <h2>El mismo gráfico, <em>ronda por ronda</em></h2>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr;align-items:start">
+    <div>
+      <div class="prompt"><span class="c"># /clear antes</span>
+Mejorá por rondas el gráfico de inflación mensual 2025 (datos/ipc_mensual_2025.csv) hasta dejarlo listo para presentar. Guardá cada versión como salidas/grafico_ipc_v1.html, v2 y v3, y cada crítica como salidas/critica_v1.txt, v2 y v3.</div>
+      <p class="sub">Plan esperado: <span class="mono">🧭 graficador → critico → graficador → critico → … (máx. v3)</span></p>
+    </div>
+    <div class="stack">
+      <div class="card"><span class="tag">Mirá · versiones.html</span><p>Las columnas <b>se llenan de a una</b>: versión, crítica, versión…</p></div>
+      <div class="card"><span class="tag">Mirá · el puntaje</span><p>Algo como <span class="mono"><b>1/6 → 4/6 → 6/6</b></span></p></div>
+      <div class="card terra"><span class="tag">Pregunta</span><p><b>¿Quién decidió cuándo parar?</b></p></div>
+    </div>
+  </div>
+  <div class="note">Antes: /clear y versiones.html a la vista.
+Respuesta a la pregunta: lo decidió la regla (6/6 o v3), no el humor del modelo.
+Si termina en v2 con 6/6: mejor, cortó solo.
+Si el crítico da 6/6 de entrada: "sé más exigente con el criterio 4". O plan B.
+Plan B: plan-b/versiones.html ya resuelto.</div>
+</section>
+
+<!-- 12 · TOPOLOGÍAS -->
+<section class="slide">
+  <div class="kicker">Jerarquías y handoffs</div>
+  <h2>Tres formas de armar el equipo: <em>¿quién le habla a quién?</em></h2>
+  <div class="grid g3 topo">
+    <div class="card navy">
+      <span class="tag">Jerarquía · lo que usamos</span><h3>Un jefe reparte</h3>
+      <svg viewBox="0 0 220 110"><g stroke="#C9C3B8" stroke-width="2"><line x1="110" y1="30" x2="40" y2="85"/><line x1="110" y1="30" x2="110" y2="85"/><line x1="110" y1="30" x2="180" y2="85"/></g><circle cx="110" cy="24" r="16" fill="#12141A"/><circle cx="40" cy="88" r="13" fill="#2B5C8F"/><circle cx="110" cy="88" r="13" fill="#2B5C8F"/><circle cx="180" cy="88" r="13" fill="#2B5C8F"/></svg>
+      <p>Los subagentes <b>no se hablan</b> entre ellos: todo pasa por el jefe.</p>
+    </div>
+    <div class="card navy">
+      <span class="tag">Posta · handoff</span><h3>Le paso la conversación</h3>
+      <svg viewBox="0 0 220 110"><g stroke="#C9C3B8" stroke-width="2" marker-end="url(#ah)"><line x1="38" y1="55" x2="86" y2="55"/><line x1="128" y1="55" x2="176" y2="55"/></g><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#C9C3B8"/></marker></defs><circle cx="22" cy="55" r="14" fill="#2B5C8F"/><circle cx="110" cy="55" r="14" fill="#2B5C8F"/><circle cx="198" cy="55" r="14" fill="#B24A24"/><text x="198" y="90" font-size="11" text-anchor="middle" fill="#787F89">ahora atiende este</text></svg>
+      <p>Como una mesa de ayuda: "te paso con facturación". <b>El que recibe sigue solo.</b></p>
+    </div>
+    <div class="card navy">
+      <span class="tag">Pares · equipo</span><h3>Se hablan entre ellos</h3>
+      <svg viewBox="0 0 220 110"><g stroke="#C9C3B8" stroke-width="2"><line x1="60" y1="30" x2="160" y2="30"/><line x1="60" y1="30" x2="110" y2="88"/><line x1="160" y1="30" x2="110" y2="88"/></g><circle cx="60" cy="30" r="14" fill="#2B5C8F"/><circle cx="160" cy="30" r="14" fill="#2B5C8F"/><circle cx="110" cy="88" r="14" fill="#2B5C8F"/><rect x="88" y="50" width="44" height="18" rx="4" fill="#FDF3E7" stroke="#B24A24"/><text x="110" y="63" font-size="10" text-anchor="middle" fill="#B24A24">tareas</text></svg>
+      <p>Comparten una lista de tareas y se mandan mensajes. Más flexible, <b>más difícil de controlar</b>.</p>
+    </div>
+  </div>
+  <p class="sub">Ejemplos: subagentes de Claude Code = jerarquía · <i>handoffs</i> del Agents SDK de OpenAI = posta · <i>agent teams</i> de Claude Code (experimental) = pares. <b>→ Pares, en vivo en la slide que sigue.</b></p>
+  <div class="note">Lo que se prometió el 24/09: "jerarquías y handoffs". Una slide, sin profundizar.
+- Jerarquía: lo que usamos todo el curso. El jefe ve todo; los de abajo solo lo suyo. Fácil de controlar.
+- Posta (handoff): el agente no delega y espera; TRANSFIERE la conversación. Típico de atención al cliente: un agente de recepción que pasa al de facturación o al de soporte. En el Agents SDK de OpenAI es una pieza básica.
+- Pares: los agentes se escriben entre ellos y se reparten tareas de una lista común. Claude Code tiene algo así como función experimental ("agent teams"); verificar el estado actual antes de prometer nada. La slide siguiente lo muestra en vivo con dos sesiones y un buzón.
+Pregunta al aula: "¿cuál elegirían para un call center? ¿y para el tablero?"</div>
+</section>
+
+<!-- 12b · DEMO C · PARES -->
+<section class="slide">
+  <div class="kicker">En vivo · demo C · equipo de pares</div>
+  <h2>Dos sesiones que <em>se hablan entre ellas</em></h2>
+  <div class="grid" style="grid-template-columns:1.15fr 1fr;align-items:start;gap:clamp(12px,1.6vw,26px)">
+    <div>
+      <div class="card" style="padding:clamp(14px,1.6vw,24px)">
+        <div class="flowrow" style="gap:clamp(6px,.8vw,12px);flex-wrap:nowrap">
+          <div class="box b" style="min-width:clamp(88px,8.5vw,130px)">🛒 VENTAS<br><small style="font-weight:500;color:var(--mute)">tiene las ventas</small></div>
+          <div class="stack" style="align-items:center"><span class="arr">⇄</span><span class="mono" style="font-size:clamp(9px,.75vw,11px);color:var(--mute)">enviar<br>esperar</span></div>
+          <div class="box dark" style="min-width:clamp(80px,7.5vw,120px)">📬 buzón<br><small style="font-weight:500;color:#B9C0CA">correo.mjs</small></div>
+          <div class="stack" style="align-items:center"><span class="arr">⇄</span><span class="mono" style="font-size:clamp(9px,.75vw,11px);color:var(--mute)">enviar<br>esperar</span></div>
+          <div class="box t" style="min-width:clamp(88px,8.5vw,130px)">📈 MACRO<br><small style="font-weight:500;color:var(--mute)">tiene la inflación</small></div>
+        </div>
+        <p class="sub" style="text-align:center;margin-top:14px">Sin jefe. <b>Ninguno puede responder solo:</b> ¿las ventas de diciembre crecieron contra enero, <b>en términos reales</b>?</p>
+      </div>
+      <div class="grid g2" style="margin-top:10px">
+        <div><span class="tag" style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--terra);font-weight:700">Sesión 1 · primero</span><div class="prompt" style="margin-top:4px">Sos macro. Empezá.</div></div>
+        <div><span class="tag" style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);font-weight:700">Sesión 2 · después</span><div class="prompt" style="margin-top:4px">Sos ventas. Empezá.</div></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card"><span class="tag">Mirá · conversacion.html</span><p>Los mensajes aparecen como <b>flechas entre carriles</b>, con el estado de cada uno: esperando · pensando · terminó.</p></div>
+      <div class="card terra"><span class="tag">El momento clave</span><p>MACRO <b>no contesta enseguida: pregunta</b> para qué período necesita la inflación. Un subagente no puede hacer eso.</p></div>
+      <div class="card"><span class="tag">Pregunta</span><p><b>Sin jefe, ¿quién decide cuándo terminan?</b></p></div>
+    </div>
+  </div>
+  <div class="note">Carpeta: demo-conversacion (es otra carpeta, a propósito: no tiene al analista-datos como jefe).
+Cómo funciona: correo.mjs es un buzón en un archivo. "enviar" agrega un mensaje; "esperar" bloquea a la sesión hasta que le llega algo (máx. 100 s y vuelve a esperar). Cada sesión tiene un rol (equipo/ventas.md y equipo/macro.md) y la mitad de los datos.
+Antes: node correo.mjs limpiar, conversacion.html abierta, dos sesiones de Claude Code listas una al lado de la otra. Primero "Sos macro. Empezá." (queda esperando) y después "Sos ventas. Empezá.".
+Qué va a pasar (aprox.): VENTAS calcula +23,1 % nominal y pide la inflación → MACRO pregunta el período → VENTAS dice dic vs ene → MACRO da 28,7 % (feb–dic acumulado, multiplicando) → VENTAS concluye → MACRO revisa (si restó, lo corrige: se divide) → DE ACUERDO: −4,4 % real → FIN y conclusion_conjunta.md.
+Respuesta a la pregunta: lo decide una regla escrita (FIN, máximo 3 conclusiones). Sin jefe, el corte tiene que estar en las reglas de cada uno.
+Conexión con productos: esto es lo que hacen por dentro los "equipos de agentes" (agent teams de Claude Code, experimental): un canal de mensajes y una lista de tareas compartida. Acá lo hicimos con un archivo para que se vea.
+Plan B: plan-b/conversacion.html → ▶ Repetir la conversación (conversación de ejemplo).</div>
+</section>
+
+<!-- 13 · CÓMO FALLAN -->
+<section class="slide">
+  <div class="kicker">Cómo fallan los equipos de agentes</div>
+  <h2>Casi nunca falla el modelo: <em>falla la organización</em></h2>
+  <div class="grid g3">
+    <div class="card terra"><span class="big-ico">📝</span><h3>1 · Mal especificado</h3><p>Pedido incompleto, roles que se pisan, nadie sabe cuándo terminó.</p><p class="sub" style="margin-top:8px"><b>Antídoto:</b> regla 4 · "el subagente arranca de cero: pasale todo".</p></div>
+    <div class="card terra"><span class="big-ico">🔀</span><h3>2 · Desalineados</h3><p>No comparten contexto, se contradicen, el mensaje se deforma al pasar.</p><p class="sub" style="margin-top:8px"><b>Antídoto:</b> estilo.md · pasar decisiones, no solo tareas.</p></div>
+    <div class="card terra"><span class="big-ico">🛑</span><h3>3 · Sin control ni corte</h3><p>Nadie verifica, o el loop no termina, o termina antes de tiempo.</p><p class="sub" style="margin-top:8px"><b>Antídoto:</b> auditor · crítico con criterio · tope de rondas.</p></div>
+  </div>
+  <p class="sub">Las tres familias salen de un estudio de la Universidad de Berkeley (2025) que analizó cientos de corridas de sistemas multiagente y encontró 14 formas de fallar.</p>
+  <div class="note">Fuente: Cemri y otros, "Why Do Multi-Agent LLM Systems Fail?" (UC Berkeley, 2025). Taxonomía MAST: 14 modos de falla en 3 categorías: problemas de especificación/diseño, desalineación entre agentes, y verificación/terminación.
+Mensaje: la mayoría de las fallas no son "el modelo es tonto", son de diseño del equipo. Exactamente lo que se arregla en los .md.
+Atar cada familia a algo que vieron:
+1. Regla 4 del CLAUDE.md (24/09).
+2. Lo que pasó hoy en la demo A (no combinaban).
+3. Auditor (24/09), Stop hook (22/10), corte del crítico (hoy).</div>
+</section>
+
+<!-- 14 · COSTO -->
+<section class="slide">
+  <div class="kicker">Cuánto cuesta</div>
+  <h2>Un equipo gasta mucho más. <em>Que valga la pena.</em></h2>
+  <div class="grid g3" style="align-items:stretch">
+    <div class="card"><div class="stat">1×</div><p style="margin-top:8px"><b>Un chat</b><br>pregunta y respuesta</p></div>
+    <div class="card"><div class="stat">~4×</div><p style="margin-top:8px"><b>Un agente</b><br>loop con herramientas</p></div>
+    <div class="card terra"><div class="stat" style="color:var(--terra)">~15×</div><p style="margin-top:8px"><b>Un equipo de agentes</b><br>en tokens, comparado con un chat</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card green"><span class="tag">Conviene cuando</span><p>La tarea vale mucho y <b>se puede partir</b> en pedazos independientes: investigar, revisar muchos archivos, comparar fuentes.</p></div>
+    <div class="card"><span class="tag">No conviene cuando</span><p>Todo depende de todo y hay que compartir todo el contexto: por ejemplo, escribir un mismo programa entre varios.</p></div>
+  </div>
+  <div class="quote">Empezá con uno. <em>Partí cuando duela.</em></div>
+  <div class="note">Números de Anthropic, "How we built our multi-agent research system" (jun. 2025): un agente usa ~4 veces los tokens de un chat; un sistema multiagente ~15 veces. A cambio, en su evaluación interna de investigación, un equipo (Opus como jefe + Sonnet como subagentes) superó por 90 % a un solo agente Opus. Y encontraron que la cantidad de tokens gastados explicaba la mayor parte de la diferencia de rendimiento.
+Ellos mismos dicen que NO conviene para tareas donde todos los agentes necesitan el mismo contexto o hay muchas dependencias (como la mayoría de las tareas de programación).
+Cierra el círculo con la frase del 24/09: "Empezá con uno. Partí cuando duela."</div>
+</section>
+
+<!-- 15 · EJERCICIO -->
+<section class="slide quiz">
+  <div class="kicker">Ejercicio · 5 minutos</div>
+  <h2>¿Qué forma le darían? <em>Tocá para ver</em></h2>
+  <div class="grid g3" id="quiz"></div>
+  <div class="note">Leer cada caso, que voten a mano alzada (o en el chat) y recién ahí tocar la tarjeta.
+No hay una única respuesta: si alguien justifica otra, mejor. Lo importante es la pregunta "¿esto depende de lo anterior?".
+Si sobra tiempo: "¿cuál de estos NO necesita un equipo?" (el de los mails probablemente alcanza con un solo agente con ruteo).</div>
+</section>
+
+<!-- 16 · PARA LLEVARSE -->
+<section class="slide cover">
+  <div class="kicker">Para llevarse</div>
+  <h1 style="font-size:clamp(26px,3.6vw,52px)">La forma del equipo <em style="color:#E9A882">es una decisión de diseño</em></h1>
+  <div class="grid g3" style="margin-top:28px">
+    <div class="card" style="background:#1E4870;border-color:#2C5279"><p style="color:#E4EAF0"><b style="color:#fff">Paralelo</b> solo entre cosas independientes. Y pasales las mismas decisiones.</p></div>
+    <div class="card" style="background:#1E4870;border-color:#2C5279"><p style="color:#E4EAF0"><b style="color:#fff">Evaluador</b> con criterio escrito, cambios de a poco y un tope.</p></div>
+    <div class="card" style="background:#1E4870;border-color:#2C5279"><p style="color:#E4EAF0"><b style="color:#fff">Menos es más.</b> Un equipo cuesta ~15×. Empezá con uno.</p></div>
+  </div>
+  <div class="meta">Tarea: en la carpeta demo-orquestacion, pedile al agente un tablero propio de 3 gráficos en paralelo con estilo.md, y pulí uno con el crítico. Traé las capturas de las 3 versiones.</div>
+  <div class="note">Cierre (2 min). Las tres frases. Y la tarea: usar la carpeta de hoy (se la pueden llevar entera).</div>
+</section>
+
+</div>
+<div class="nav" id="nav"></div>
+<div class="notes" id="notes"><b class="h">Notas</b><span id="notesTx"></span></div>
+
+<script>
+(function(){
+/* ============ ESPECTRO ============ */
+var SP=[
+  {x:6,lab:"script_datos.py",t:"Un script de Python",d:"El código decide todo: paso 1, paso 2, paso 3. Ningún modelo decide nada. Predecible y barato. Si algo cambia, se rompe."},
+  {x:34,lab:"flujo fijo con IA",t:"Un flujo fijo con un modelo adentro",d:"El orden lo pone el código (n8n, un script). El modelo hace una parte: resume, clasifica, redacta. Es una cadena."},
+  {x:62,lab:"loop del 22/10",t:"El Ralph loop de la Torre",d:"El código relanza siempre lo mismo; adentro, el modelo elige qué tarea hacer y cómo. El corte lo decide un test."},
+  {x:92,lab:"analista-datos",t:"El agente del 24/09",d:"El modelo decide todo: si delega, a quién, en qué orden, y qué hace con lo que vuelve. Flexible, más caro y menos predecible."}
+];
+var spec=document.getElementById("spec"), specbox=document.getElementById("specbox");
+SP.forEach(function(p,k){
+  var m=document.createElement("div"); m.className="mk"; m.style.left=p.x+"%";
+  var l=document.createElement("div"); l.className="lab"; l.style.left=p.x+"%"; l.textContent=p.lab;
+  spec.appendChild(m); spec.appendChild(l);
+  m.onclick=function(){ spec.querySelectorAll(".mk").forEach(function(z){z.classList.remove("sel");}); m.classList.add("sel");
+    specbox.innerHTML='<h3>'+p.t+'</h3><p>'+p.d+'</p>'; };
+});
+
+/* ============ SIMULADOR ============ */
+var NS="http://www.w3.org/2000/svg";
+function N(id,x,y,ic,lb,sm,cls){return {id:id,x:x,y:y,ic:ic,lb:lb,sm:sm||"",cls:cls||""};}
+var P=[
+ {key:"cadena",name:"Cadena",seen:"ya la usan",
+  title:"⛓️ Cadena",que:"Cada paso usa lo que hizo el anterior. El orden es fijo.",coc:"Preparar → cocinar → emplatar.",dat:"Limpiar → graficar → redactar el resumen.",cuando:"Pasos claros que siempre son los mismos.",
+  nodes:[N("in",95,220,"🙋","pedido","","io"),N("a",298,220,"🧹","limpiador"),N("b",500,220,"📈","graficador"),N("c",702,220,"✍️","redactor"),N("out",905,220,"📄","resultado","","io")],
+  edges:[["in","a"],["a","b"],["b","c"],["c","out"]],
+  steps:[[["e","in","a"]],[["w","a",1.2]],[["e","a","b"]],[["w","b",1.6]],[["e","b","c"]],[["w","c",1.0]],[["e","c","out"]]]},
+ {key:"ruteo",name:"Ruteo",seen:"24/09",
+  title:"🔀 Ruteo",que:"Alguien lee el pedido y lo manda al especialista que corresponde. Solo trabaja uno.",coc:"El mozo lleva la comanda a pastas, parrilla o postres.",dat:"\"¿Por qué subió el dólar?\" → analista-profundo.",cuando:"Pedidos de tipos distintos que necesitan especialistas distintos.",
+  nodes:[N("in",95,220,"🙋","pedido","","io"),N("r",310,220,"🧭","decide","lee descripciones","boss"),N("a",590,90,"🧹","limpiador"),N("b",590,220,"🧠","analista"),N("c",590,350,"📈","graficador"),N("out",890,220,"📄","resultado","","io")],
+  edges:[["in","r"],["r","a"],["r","b"],["r","c"],["a","out"],["b","out"],["c","out"]],
+  steps:[[["e","in","r"]],[["w","r",.7]],[["dim","a"],["dim","c"],["e","r","b"]],[["w","b",1.8]],[["e","b","out"]]]},
+ {key:"paralelo",name:"Paralelo",nuevo:true,
+  title:"🪭 Paralelo",que:"Partes que no dependen una de otra, al mismo tiempo. Después se junta.",coc:"Entrada, principal y postre a la vez; salen juntos a la mesa.",dat:"Los 3 gráficos de un tablero, cada uno por su lado.",cuando:"Partes independientes. Ganás tiempo (o confianza, si votan).",
+  nodes:[N("in",90,220,"🙋","pedido","","io"),N("r",275,220,"🧭","reparte","","boss"),N("a",500,90,"📈","graficador #1","inflación"),N("b",500,220,"📈","graficador #2","dólar"),N("c",500,350,"📈","graficador #3","ventas"),N("j",725,220,"🧩","junta"),N("out",908,220,"📊","tablero","","io")],
+  edges:[["in","r"],["r","a"],["r","b"],["r","c"],["a","j"],["b","j"],["c","j"],["j","out"]],
+  steps:[[["e","in","r"]],[["w","r",.5]],[["e","r","a"],["e","r","b"],["e","r","c"]],[["w","a",1.3],["w","b",1.8],["w","c",1.0]],[["e","a","j"],["e","b","j"],["e","c","j"]],[["w","j",.6]],[["e","j","out"]]]},
+ {key:"orq",name:"Orquestador",seen:"24/09",
+  title:"🧭 Orquestador-trabajadores",que:"Un jefe arma el plan sobre la marcha: llama a uno, mira lo que vuelve y decide a quién sigue.",coc:"El jefe de cocina prueba la salsa y recién ahí decide qué sigue.",dat:"analista-datos: monitor → (la API está caída) → buscador → auditor.",cuando:"No sabés de antemano cuántos pasos ni cuáles.",
+  nodes:[N("in",90,220,"🙋","pedido","","io"),N("r",320,220,"🧭","analista-datos","decide en cada vuelta","boss"),N("a",640,80,"🩺","monitor-apis"),N("b",705,220,"🔎","buscador"),N("c",640,360,"🛡️","auditor"),N("out",910,220,"📄","resultado","","io")],
+  edges:[["in","r"],["r","a"],["r","b"],["r","c"],["r","out"]],
+  steps:[[["e","in","r"]],[["w","r",.6]],[["e","r","a"]],[["w","a",1.0]],[["b","a","r"]],[["w","r",.6]],[["e","r","b"]],[["w","b",1.2]],[["b","b","r"]],[["w","r",.5]],[["e","r","c"]],[["w","c",1.0]],[["b","c","r"]],[["e","r","out"]]]},
+ {key:"eval",name:"Evaluador ↔ optimizador",nuevo:true,
+  title:"🔁 Evaluador ↔ optimizador",que:"Uno hace, otro critica con criterio escrito, se corrige. Se repite hasta que alcanza o hasta el tope.",coc:"El chef prueba: \"le falta sal\". Vuelve a la hornalla.",dat:"Gráfico v1 → crítica → v2 → crítica → v3.",cuando:"Hay un criterio claro de \"bien hecho\" y mejorar por rondas paga.",
+  nodes:[N("in",95,220,"🙋","pedido","","io"),N("a",360,220,"📈","graficador","hace / corrige"),N("c",660,220,"🧐","crítico","6 criterios"),N("out",905,220,"✨","listo","","io")],
+  edges:[["in","a"],["a","c"],["c","a"],["c","out"]],
+  steps:[[["e","in","a"]],[["w","a",1.0]],[["e","a","c"]],[["w","c",.7],["s","1/6"]],[["b","c","a"]],[["w","a",.9]],[["e","a","c"]],[["w","c",.7],["s","4/6"]],[["b","c","a"]],[["w","a",.8]],[["e","a","c"]],[["w","c",.7],["s","6/6 ✓"]],[["e","c","out"]]]}
+];
+var tabs=document.getElementById("tabs"), svg=document.getElementById("svg"), info=document.getElementById("info"), clock=document.getElementById("simclock");
+var cur=0, runId=0, nodesEl={}, ticking=null;
+P.forEach(function(p,k){
+  var b=document.createElement("button"); b.className="btn"; b.innerHTML='<span>'+p.name+'</span>'+(p.nuevo?'<span class="pill new">nuevo</span>':'<span class="pill seen">'+p.seen+'</span>');
+  b.onclick=function(){ select(k); }; tabs.appendChild(b);
+});
+function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var a in attrs)e.setAttribute(a,attrs[a]);(parent||svg).appendChild(e);return e;}
+function pathFor(p,a,b,back){
+  var A=p.nodes.filter(function(n){return n.id===a;})[0], B=p.nodes.filter(function(n){return n.id===b;})[0];
+  var bend=(p.key==="eval"&&((a==="c"&&b==="a")||(a==="a"&&b==="c")))?(a==="c"?90:-90):0;
+  if(p.key==="orq" && a!=="in" && b!=="out" && a!==b){ /* ida y vuelta curvas */ bend = (a==="r")?-28:28; }
+  if(p.key==="orq" && b==="out") bend=150;
+  if(p.bend && p.bend[a+">"+b]) bend=p.bend[a+">"+b];
+  var mx=(A.x+B.x)/2, my=(A.y+B.y)/2+bend;
+  return "M"+A.x+","+A.y+" Q"+mx+","+my+" "+B.x+","+B.y;
+}
+function draw(p,root){
+  runId++; clearInterval(ticking);
+  while(root.firstChild) root.removeChild(root.firstChild);
+  var ge=el("g",{},root); p._paths={};
+  p.edges.forEach(function(e){ var d=pathFor(p,e[0],e[1]); var pa=el("path",{d:d,"class":"ed"},ge); p._paths[e[0]+">"+e[1]]=pa; });
+  nodesEl={};
+  p.nodes.forEach(function(n){
+    var w=n.lb.length>12?200:170, h=n.sm?100:84;
+    var g=el("g",{"class":"nd "+n.cls,transform:"translate("+n.x+","+n.y+")"},root);
+    el("rect",{x:-w/2,y:-h/2,width:w,height:h,rx:12},g);
+    el("text",{x:0,y:n.sm?-24:-14,"class":"ic"},g).textContent=n.ic;
+    el("text",{x:0,y:n.sm?10:20},g).textContent=n.lb;
+    if(n.sm) el("text",{x:0,y:34,"class":"sm"},g).textContent=n.sm;
+    nodesEl[n.id]=g;
+  });
+  p._score=el("text",{x:p.sx||660,y:p.sy||140,"class":"score"},root);
+}
+function select(k){
+  cur=k; var p=P[k]; draw(p,svg); clock.textContent="0,0 s";
+  tabs.querySelectorAll(".btn").forEach(function(b,i){b.classList.toggle("on",i===k);});
+  info.innerHTML='<div class="card"><h3>'+p.title+' '+(p.nuevo?'<span class="pill new">nuevo hoy</span>':'')+'</h3>'+
+    '<div class="row"><b>Qué es</b>'+p.que+'</div><div class="row"><b>En la cocina</b>'+p.coc+'</div><div class="row"><b>Con datos</b>'+p.dat+'</div><div class="row"><b>Cuándo</b>'+p.cuando+'</div></div>';
+}
+function travel(p,a,b,back,id){
+  return new Promise(function(res){
+    var pa=p._paths[a+">"+b], rev=false;
+    if(!pa){ pa=p._paths[b+">"+a]; rev=true; }
+    if(!pa){ res(); return; }
+    pa.setAttribute("class","ed "+(back?"back":"hot"));
+    var L=pa.getTotalLength(), dot=el("circle",{r:8,"class":"dot"+(back?" back":"")},pa.ownerSVGElement), T=650, s=performance.now();
+    (function f(now){ if(id!==runId){dot.remove();return res();} var u=Math.min(1,(now-s)/T); var q=pa.getPointAtLength((rev?1-u:u)*L); dot.setAttribute("cx",q.x); dot.setAttribute("cy",q.y);
+      if(u<1) requestAnimationFrame(f); else { dot.remove(); res(); } })(s);
+  });
+}
+function work(id_,secs,id){
+  return new Promise(function(res){ var g=nodesEl[id_]; g.classList.remove("done"); g.classList.add("work");
+    setTimeout(function(){ if(id!==runId) return res(); g.classList.remove("work"); g.classList.add("done"); res(); }, secs*1000); });
+}
+function play(){ select(cur); run(P[cur],clock); }
+function run(p,clk){
+  var id=runId, t0=performance.now();
+  ticking=setInterval(function(){ clk.textContent=((performance.now()-t0)/1000).toFixed(1).replace(".",",")+" s"; },100);
+  var i=0;
+  (function next(){
+    if(id!==runId) return;
+    if(i>=p.steps.length){ clearInterval(ticking); nodesEl["out"] && nodesEl["out"].classList.add("done"); return; }
+    var st=p.steps[i++], pr=st.map(function(a){
+      if(a[0]==="e") return travel(p,a[1],a[2],false,id);
+      if(a[0]==="b") return travel(p,a[1],a[2],true,id);
+      if(a[0]==="w") return work(a[1],a[2],id);
+      if(a[0]==="dim"){ nodesEl[a[1]].classList.add("dim"); return Promise.resolve(); }
+      if(a[0]==="s"){ p._score.textContent=a[1]; return Promise.resolve(); }
+    });
+    Promise.all(pr).then(next);
+  })();
+}
+document.getElementById("play").onclick=play;
+select(0);
+
+/* ============ LOOP DE LA DEMO A ============ */
+var LP={key:"loop",sx:880,sy:120,bend:{"au>b":150,"au>c":110},
+  nodes:[N("in",90,220,"🙋","pedido","","io"),N("r",280,220,"🧭","reparte","","boss"),N("a",495,90,"📈","graficador #1","inflación"),N("b",495,220,"📈","graficador #2","dólar"),N("c",495,350,"📈","graficador #3","ventas"),N("j",700,220,"🧩","junta"),N("au",880,220,"🛡️","auditor","máx. 2 rondas"),N("out",1070,220,"📊","tablero","","io")],
+  edges:[["in","r"],["r","a"],["r","b"],["r","c"],["a","j"],["b","j"],["c","j"],["j","au"],["au","b"],["au","c"],["au","out"]],
+  steps:[[["e","in","r"]],[["w","r",.5]],[["e","r","a"],["e","r","b"],["e","r","c"]],[["w","a",1.4],["w","b",1.3],["w","c",1.5]],[["e","a","j"],["e","b","j"],["e","c","j"]],[["w","j",.4]],[["e","j","au"]],[["w","au",1.7]],[["s","ronda 1 · ⚠️ 3"]],
+         [["b","au","b"],["b","au","c"]],[["w","b",.7],["w","c",.7]],[["e","b","j"],["e","c","j"]],[["w","j",.4]],[["e","j","au"]],[["w","au",1.2]],[["s","ronda 2 · ✅"]],[["e","au","out"]]]};
+var lsvg=document.getElementById("lsvg"), lclock=document.getElementById("lclock");
+function loopPlay(){ draw(LP,lsvg); lclock.textContent="0,0 s"; run(LP,lclock); }
+document.getElementById("lplay").onclick=loopPlay;
+draw(LP,lsvg);
+
+/* ============ CARRERA ============ */
+var R={a:40,b:55,c:30,j:10}, SC=0.06; /* segundos reales por segundo simulado */
+function seg(track,cls,lab,left,top,dur,delay,total){
+  var s=document.createElement("div"); s.className="seg "+cls; s.textContent=lab;
+  s.style.left=(left/total*100)+"%"; s.style.top=top+"%"; track.appendChild(s);
+  setTimeout(function(){ s.style.transitionDuration=(dur*SC)+"s"; s.style.width=(dur/total*100)+"%"; }, delay*SC*1000+30);
+}
+function race(){
+  var total=R.a+R.b+R.c+R.j, ts=document.getElementById("tr-seq"), tp=document.getElementById("tr-par");
+  ts.innerHTML=""; tp.innerHTML="";
+  seg(ts,"a","#1 inflación",0,36,R.a,0,total); seg(ts,"b","#2 dólar",R.a,36,R.b,R.a,total); seg(ts,"c","#3 ventas",R.a+R.b,36,R.c,R.a+R.b,total); seg(ts,"j","junta",R.a+R.b+R.c,36,R.j,R.a+R.b+R.c,total);
+  seg(tp,"a","#1",0,6,R.a,0,total); seg(tp,"b","#2",0,36,R.b,0,total); seg(tp,"c","#3",0,66,R.c,0,total); seg(tp,"j","junta",R.b,36,R.j,R.b,total);
+  var s=performance.now(), endS=total, endP=R.b+R.j;
+  (function f(){ var t=(performance.now()-s)/1000/SC; document.getElementById("t-seq").textContent=Math.round(Math.min(t,endS))+" s"; document.getElementById("t-par").textContent=Math.round(Math.min(t,endP))+" s"; if(t<endS) requestAnimationFrame(f); })();
+}
+document.getElementById("race-go").onclick=race;
+
+/* ============ VERSIONES (mini) ============ */
+var ipc=[2.21,2.40,3.73,2.78,1.50,1.62,1.90,1.88,2.08,2.34,2.47,2.85];
+function mini(v){
+  var W=260,H=120,pl=26,pr=8,pt=8,pb=18, mx=4, x=function(i){return pl+i*(W-pl-pr)/11;}, y=function(val){return pt+(1-val/mx)*(H-pt-pb);};
+  var d=ipc.map(function(val,i){return (i?"L":"M")+x(i).toFixed(1)+","+y(val).toFixed(1);}).join(" ");
+  var s='<svg viewBox="0 0 '+W+' '+H+'">';
+  s+='<line x1="'+pl+'" y1="'+y(0)+'" x2="'+(W-pr)+'" y2="'+y(0)+'" stroke="#DDD"/>';
+  [1,2,3,4].forEach(function(t){ s+='<text x="'+(pl-4)+'" y="'+(y(t)+3)+'" font-size="8" text-anchor="end" fill="#999">'+(v===1?t+".0":t+" %")+'</text>'; });
+  if(v===3) s+='<line x1="'+pl+'" y1="'+y(2.31)+'" x2="'+(W-pr)+'" y2="'+y(2.31)+'" stroke="#9AA0A6" stroke-dasharray="4 3"/><text x="'+(W-pr)+'" y="'+(y(2.31)-3)+'" font-size="8" text-anchor="end" fill="#787F89">prom. 2,3 %</text>';
+  s+='<path d="'+d+'" fill="none" stroke="'+(v===1?"#36A2EB":"#2B5C8F")+'" stroke-width="2"/>';
+  if(v>1) s+='<circle cx="'+x(2)+'" cy="'+y(3.73)+'" r="5" fill="#B24A24"/>';
+  if(v===3) s+='<text x="'+(x(2)+8)+'" y="'+(y(3.73)+3)+'" font-size="9" font-weight="700" fill="#B24A24">3,7 % pico</text>';
+  var lbl=v===1?["2025-01","2025-06","2025-12"]:["ene","jun","dic"];
+  s+='<text x="'+x(0)+'" y="'+(H-4)+'" font-size="8" fill="#999">'+lbl[0]+'</text><text x="'+x(5)+'" y="'+(H-4)+'" font-size="8" fill="#999" text-anchor="middle">'+lbl[1]+'</text><text x="'+x(11)+'" y="'+(H-4)+'" font-size="8" fill="#999" text-anchor="end">'+lbl[2]+'</text>';
+  return s+'</svg>';
+}
+var VV=[["IPC 2025","1/6","v1 · borrador"],["Pico en marzo (3,7 %), cerró en 2,9 %","4/6","v2 · aplica 3 cambios"],["Pico en marzo (3,7 %), cerró en 2,9 %","6/6 ✓","v3 · + contexto y fuente"]];
+var vh="";
+VV.forEach(function(v,k){ if(k) vh+='<div class="arr">→<br><span style="font-size:.5em;color:#B24A24">🧐</span></div>';
+  vh+='<div class="v"><span class="tag" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#787F89;font-weight:700">'+v[2]+'</span><h4>'+v[0]+'</h4>'+mini(k+1)+(k===2?'<div style="font-size:8.5px;color:#999">Fuente: INDEC · ene–dic 2025</div>':'')+'<div class="sc">'+v[1]+'</div></div>'; });
+document.getElementById("vers").innerHTML=vh;
+
+/* ============ QUIZ ============ */
+var Q=[
+  ["📑","Resumir 40 pliegos de licitación para elegir a cuáles presentarse.","Paralelo · seccionar","Cada agente resume 10; después uno compara."],
+  ["📬","Clasificar los mails que llegan y mandarlos al área que corresponde.","Ruteo","Uno lee y deriva. Quizás ni hace falta un equipo."],
+  ["📊","Informe mensual: traer datos → limpiar → graficar → redactar.","Cadena","Cada paso necesita el anterior. Y siempre es igual."],
+  ["✉️","Un mail delicado a un cliente enojado, que tiene que salir perfecto.","Evaluador ↔ optimizador","Borrador, crítica con criterio (tono, claridad, pedido concreto), corrección."],
+  ["🚨","¿Esta transferencia rara es fraude?","Paralelo · votar","Tres revisores independientes; si no coinciden, decide una persona."],
+  ["🔎","Investigar por qué cayeron las ventas en Norte, sin saber por dónde empezar.","Orquestador-trabajadores","El plan se arma según lo que va apareciendo."]
+];
+var qz=document.getElementById("quiz");
+Q.forEach(function(q){ var c=document.createElement("div"); c.className="card";
+  c.innerHTML='<span class="big-ico">'+q[0]+'</span><p>'+q[1]+'</p><div class="ans">'+q[2]+'<small>'+q[3]+'</small></div>';
+  c.onclick=function(){ c.classList.toggle("open"); }; qz.appendChild(c); });
+
+/* ============ NAVEGACIÓN ============ */
+var slides=[].slice.call(document.querySelectorAll(".slide")), i=0,
+    nav=document.getElementById("nav"), bar=document.getElementById("progress"),
+    notes=document.getElementById("notes"), notesTx=document.getElementById("notesTx");
+function show(n){
+  i=Math.max(0,Math.min(slides.length-1,n));
+  slides.forEach(function(s,k){s.classList.toggle("on",k===i);});
+  nav.textContent=(i+1)+" / "+slides.length;
+  bar.style.width=((i+1)/slides.length*100)+"%";
+  var dark=slides[i].classList.contains("cover")||slides[i].classList.contains("divider");
+  nav.style.color=dark?"#7F93A8":"#787F89";
+  var nt=slides[i].querySelector(".note"); notesTx.textContent=nt?nt.textContent:"—";
+  try{ history.replaceState(null,"","#"+(i+1)); }catch(e){}
+}
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowRight"||e.key==="PageDown"||e.key===" "){e.preventDefault();show(i+1);}
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();show(i-1);}
+  else if(e.key==="Home")show(0);
+  else if(e.key==="End")show(slides.length-1);
+  else if(e.key==="n"||e.key==="N")notes.classList.toggle("show");
+  else if(e.key==="f"||e.key==="F"){ if(document.fullscreenElement)document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+  else if(slides[i].id==="s-sim" && /^[1-5]$/.test(e.key)){ select(+e.key-1); }
+  else if(slides[i].id==="s-sim" && e.key==="Enter"){ play(); }
+  else if(slides[i].id==="s-loop" && e.key==="Enter"){ loopPlay(); }
+});
+document.addEventListener("click",function(e){
+  if(e.target.closest(".btn,.card,.stage,.spec,.prompt,.notes,.race,.vers")) return;
+  if(e.clientX>window.innerWidth*0.85) show(i+1);
+  else if(e.clientX<window.innerWidth*0.15) show(i-1);
+});
+var h=parseInt((location.hash||"").replace("#",""),10); show(isNaN(h)?0:h-1);
+})();
+</script>
+</body>
+</html>

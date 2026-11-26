@@ -1,0 +1,7 @@
+VERSIÓN: v1
+PUNTAJE: 0/6
+CRITERIOS: 1 ❌ · 2 ❌ · 3 ❌ · 4 ❌ · 5 ❌ · 6 ❌
+CAMBIOS (máximo 3, el más importante primero):
+1. Título y dato clave (criterios 1 y 3): cambiar el título a "La inflación tocó su pico en marzo: 3,7 %" (41 caracteres, máx. 70). Pintar el punto de marzo (3,73) en terracota #B24A24, más grande, con etiqueta "3,7 %"; la línea y el resto de los puntos en azul #2B5C8F (hoy #1f77b4, fuera de la guía). Etiquetas del eje x: ene, feb, mar… dic (hoy "2025-01").
+2. Unidad y ruido (criterios 2 y 6): poner título al eje y "Variación mensual (%)"; ticks y tooltips en formato argentino con 1 decimal y coma (2,3 %, no 2.3; usar toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1}) o redondear los datos a 1 decimal). Sacar la leyenda (plugins.legend.display:false, hoy aparece con una sola serie). Grilla liviana: grid.color '#eee', sin grilla en x.
+3. Contexto y pie (criterios 4 y 5): agregar una segunda serie constante con el promedio del año, 2,3 % (27,76 / 12 = 2,31), línea punteada gris #9AA0A6, sin puntos y con etiqueta "Promedio 2025: 2,3 %" (anotación o label en el último punto, no leyenda). Agregar al pie, en gris y letra chica, un <p> debajo del gráfico: "Fuente: INDEC (IPC nacional) vía datos.gob.ar · ene–dic 2025".

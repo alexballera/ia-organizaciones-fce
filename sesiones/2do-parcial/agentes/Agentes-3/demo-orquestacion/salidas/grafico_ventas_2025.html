@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Ventas por sucursal 2025</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+html,body{margin:0;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#222}
+body{padding:16px}
+#w{height:90vh}
+h1{font-size:20px;font-weight:600;margin:0}
+p{font-size:11px;color:#9AA0A6;margin:4px 0}
+</style></head><body>
+<h1>Centro vendió $ 25,5 M en 2025, más del doble que Norte ($ 11,3 M)</h1>
+<div id="w"><canvas id="c"></canvas></div>
+<p>Fuente: ventas por sucursal, archivo auditado el 24/09 · ene–dic 2025</p>
+<script>
+Chart.defaults.font.family='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const norte=[926600,915500,935800,1011800,1034000,1027300,1104300,1045400,1083200,1215300,-120000,1137100];
+const centro=[1807100,1957300,1997100,1919500,2185600,2175600,2153400,2344500,2158000,2223500,2332600,2273100];
+const sur=[1327500,1307400,1276600,1317400,1354700,1554200,1594700,1482500,1518200,1610700,1635900,1589300];
+const M=v=>'$ '+(v/1e6).toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1})+' M';
+const P=v=>'$ '+Math.round(v).toLocaleString('es-AR');
+const GRIS50='rgba(154,160,166,0.5)',TERRA='#B24A24',AX='#9AA0A6';
+const nota={id:'nota',afterDatasetsDraw(ch){
+  const el=ch.getDatasetMeta(0).data[10],x=el.x,y=el.base+14,c=ch.ctx;
+  c.save();c.fillStyle=TERRA;c.font='bold 12px system-ui,sans-serif';c.textAlign='center';
+  c.fillText('devolución',x,y);c.restore();}};
+new Chart(document.getElementById('c'),{type:'bar',plugins:[nota],
+ data:{labels:meses,datasets:[
+  {label:'Norte',data:norte,backgroundColor:norte.map(v=>v<0?TERRA:GRIS50)},
+  {label:'Centro',data:centro,backgroundColor:'#2B5C8F'},
+  {label:'Sur',data:sur,backgroundColor:'#9AA0A6'}]},
+ options:{responsive:true,maintainAspectRatio:false,
+  layout:{padding:{bottom:18}},
+  plugins:{legend:{position:'top'},
+   tooltip:{callbacks:{label:i=>i.dataset.label+': '+P(i.raw)+(i.raw<0?' (devolución)':'')}}},
+  scales:{y:{title:{display:true,text:'Ventas ($ millones)',color:AX},ticks:{callback:M,color:AX}},x:{grid:{display:false},ticks:{color:AX}}}}});
+</script></body></html>

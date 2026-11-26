@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La torre de control — Harness y loop engineering · Parte 2</title>
+<style>
+:root{
+  --bg:#FBFAF7; --card:#FFFFFF; --ink:#12141A; --body:#3C424B; --mute:#787F89;
+  --navy:#173B5E; --terra:#B24A24; --green:#1F6B4D; --line:#E2DFD8; --hl:#FDF3E7;
+  --haiku:#1F7A62; --haiku-bg:#E6F3EE; --sonnet:#2B5C8F; --sonnet-bg:#E7EFF8; --opus:#B24A24; --opus-bg:#FBEDE6;
+  --vuelo:#1F6B4D; --vuelo-bg:#E6F3EE; --espera:#5B6470; --espera-bg:#EEF0F2;
+  --necesita:#8A5A00; --necesita-bg:#FDF3E0; --trabado:#B24A24; --trabado-bg:#FBEDE6; --aterrizo:#2B5C8F; --aterrizo-bg:#E7EFF8;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:clamp(20px,3vw,52px) clamp(24px,4vw,74px) clamp(36px,5vh,60px);animation:fade .3s ease}
+.slide.on{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kicker{font-size:clamp(10px,.95vw,13px);letter-spacing:.2em;text-transform:uppercase;color:var(--terra);font-weight:700;margin-bottom:clamp(7px,1.2vh,15px)}
+h1{font-size:clamp(30px,4.6vw,66px);line-height:1.06;font-weight:750;letter-spacing:-.02em}
+h2{font-size:clamp(22px,2.8vw,42px);line-height:1.14;font-weight:700;letter-spacing:-.018em;margin-bottom:clamp(12px,2.2vh,26px)}
+h2 em,h1 em{font-style:normal;color:var(--terra)}
+p.lead{font-size:clamp(15px,1.55vw,23px);line-height:1.5;color:var(--body);max-width:42em}
+.sub{font-size:clamp(11.5px,1.1vw,16px);color:var(--mute);margin-top:clamp(10px,1.8vh,20px);line-height:1.55}
+.quote{border-left:3px solid var(--terra);padding-left:clamp(13px,1.5vw,24px);margin-top:clamp(14px,2.4vh,28px);font-size:clamp(14.5px,1.45vw,21px);line-height:1.45;font-weight:600;max-width:42em}
+.quote em{font-style:normal;color:var(--terra)}
+.cover{background:var(--navy);color:#fff;justify-content:flex-end}
+.cover .kicker{color:#E9A882}
+.cover h1{color:#fff;max-width:14em}
+.cover p.lead{color:#B9C6D4;margin-top:20px}
+.cover .meta{margin-top:clamp(24px,5vh,56px);font-size:clamp(12px,1.1vw,16px);color:#7F93A8;border-top:1px solid #2C5279;padding-top:18px}
+.divider{background:var(--navy);color:#fff}
+.divider .kicker{color:#E9A882}
+.divider h2{color:#fff}
+.grid{display:grid;gap:clamp(8px,1.05vw,16px)}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)} .g5{grid-template-columns:repeat(5,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(11px,1.3vw,20px)}
+.card h3{font-size:clamp(13.5px,1.35vw,20px);font-weight:700;margin-bottom:7px;line-height:1.25}
+.card p{font-size:clamp(12px,1.14vw,17px);line-height:1.45;color:var(--body)}
+.big-ico{font-size:clamp(22px,2.3vw,34px);margin-bottom:6px;display:block}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:100px;padding:2px 10px;font-size:clamp(9.5px,.85vw,12.5px);font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.chip.haiku{background:var(--haiku-bg);color:var(--haiku)} .chip.sonnet{background:var(--sonnet-bg);color:var(--sonnet)} .chip.opus{background:var(--opus-bg);color:var(--opus)}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+code,.mono{font-family:var(--mono)}
+/* flujo */
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:nowrap}
+.flow .box{flex:1;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:clamp(10px,1.1vw,18px);text-align:center;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.flow .box .ico{font-size:clamp(20px,2vw,30px)}
+.flow .box b{font-size:clamp(12.5px,1.25vw,18px)}
+.flow .box span{font-size:clamp(10.5px,.95vw,14px);color:var(--mute);line-height:1.35}
+.flow .box.dark{background:var(--ink);border-color:var(--ink);color:#fff} .flow .box.dark span{color:#B9C0CA}
+.flow .box.hl{border-color:var(--terra);box-shadow:0 0 0 4px rgba(178,74,36,.12)}
+.flow .box.ok{border-color:var(--green)}
+.flow .arr{display:flex;align-items:center;justify-content:center;min-width:clamp(26px,3vw,48px);color:var(--terra);font-size:clamp(18px,2vw,28px);font-weight:700;flex-direction:column}
+.flow .arr small{font-size:clamp(9px,.75vw,11px);color:var(--mute);font-weight:600;font-family:var(--mono);margin-top:2px;text-align:center}
+/* prompt */
+.term{background:#12141A;color:#E4EAF0;border-radius:12px;padding:clamp(12px,1.3vw,20px) clamp(14px,1.5vw,24px);font-family:var(--mono);font-size:clamp(11.5px,1.1vw,16px);line-height:1.55;white-space:pre-wrap}
+.term .c{color:#7F93A8} .term .y{color:#F2C38F} .term .g{color:#8FD1B5}
+.term.small{font-size:clamp(10.5px,.95vw,14px)}
+/* estados */
+.st{border-radius:12px;padding:clamp(10px,1.1vw,16px);border:1.5px solid transparent;display:flex;flex-direction:column;gap:6px;min-height:clamp(150px,28vh,260px)}
+.st .t{font-weight:800;font-size:clamp(13px,1.3vw,19px)}
+.st .ev{font-family:var(--mono);font-size:clamp(9.5px,.85vw,12.5px);background:rgba(255,255,255,.75);border-radius:6px;padding:3px 7px;width:fit-content}
+.st.v{background:var(--vuelo-bg);color:var(--vuelo);border-color:#BFE0D2} .st.e{background:var(--espera-bg);color:var(--espera);border-color:#D9DDE2}
+.st.n{background:var(--necesita-bg);color:var(--necesita);border-color:#F2DDB0} .st.tr{background:var(--trabado-bg);color:var(--trabado);border-color:#F1CDBD}
+.st.a{background:var(--aterrizo-bg);color:var(--aterrizo);border-color:#C9D9EC}
+/* carriles */
+.lanes{display:grid;grid-template-columns:auto 1fr;gap:clamp(8px,1vh,14px) clamp(10px,1.2vw,18px);align-items:center}
+.lanes .lbl{font-family:var(--mono);font-weight:800;font-size:clamp(11px,1vw,15px);color:var(--navy);white-space:nowrap}
+.lane{display:flex;gap:8px;align-items:center;background:#fff;border:1px dashed #C9C4BA;border-radius:12px;padding:clamp(8px,.9vw,12px)}
+.task{background:var(--hl);border:1px solid #F0D9BE;border-radius:9px;padding:6px 10px;font-size:clamp(10.5px,.95vw,14px);line-height:1.3}
+.task b{font-family:var(--mono);color:var(--terra)}
+.lane .to{color:var(--mute);font-weight:700}
+.merge{background:var(--ink);color:#fff;border-radius:10px;padding:8px 14px;font-size:clamp(11px,1vw,15px);text-align:center}
+/* árbol */
+.tree{font-family:var(--mono);font-size:clamp(11px,1.08vw,16px);line-height:1.75;background:#fff;border:1px solid var(--line);border-radius:12px;padding:clamp(12px,1.4vw,22px)}
+.tree .tg{display:inline-block;min-width:6.5em;font-size:.72em;font-weight:800;letter-spacing:.08em;padding:1px 7px;border-radius:5px;margin-right:10px;text-align:center}
+.tg.gu{background:#E7EFF8;color:var(--sonnet)} .tg.me{background:#E6F3EE;color:var(--green)} .tg.lo{background:#FDF3E0;color:#8A5A00}
+.tg.se{background:#FBEDE6;color:var(--terra)} .tg.co{background:#EEF0F2;color:#5B6470} .tg.ro{background:#F1E9F7;color:#6B3F8F} .tg.at{background:#F7EEE9;color:#7A4A2A}
+.tree i{font-style:normal;color:var(--mute)}
+.metric{background:#fff;border:1px solid var(--line);border-radius:12px;padding:clamp(12px,1.4vw,22px)}
+.metric .n{font-size:clamp(28px,3.6vw,54px);font-weight:800;letter-spacing:-.02em;color:var(--navy)}
+.metric .k{font-size:clamp(11px,1vw,15px);color:var(--mute);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.metric p{font-size:clamp(11.5px,1.05vw,15.5px);color:var(--body);margin-top:6px;line-height:1.4}
+.gate{display:inline-flex;align-items:center;gap:6px;background:#FDF3E0;color:#8A5A00;border:1px solid #F2DDB0;border-radius:100px;padding:4px 12px;font-weight:700;font-size:clamp(11px,1vw,15px)}
+.footer{position:fixed;bottom:12px;left:24px;font-size:11px;color:var(--mute);letter-spacing:.08em;z-index:20;user-select:none}
+.nav{position:fixed;bottom:12px;right:20px;font-size:12px;color:var(--mute);letter-spacing:.06em;z-index:20;user-select:none}
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--terra);z-index:20;transition:width .25s}
+.notes{position:fixed;left:0;right:0;bottom:0;max-height:46vh;overflow:auto;background:#12141A;color:#E4EAF0;padding:14px 24px 16px;font-size:14.5px;line-height:1.55;z-index:30;transform:translateY(100%);transition:transform .25s;white-space:pre-line}
+.notes.show{transform:none}
+.notes b{color:#F2C38F;letter-spacing:.1em;font-size:11px;text-transform:uppercase;margin-right:8px}
+.slide .note{display:none}
+svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
+@media print{body{overflow:visible}.slide{display:flex!important;position:relative;height:100vh;page-break-after:always}.nav,.progress,.notes,.footer{display:none}}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck">
+
+<!-- 1 · PORTADA -->
+<section class="slide cover on">
+  <div class="kicker">Harness y loop engineering · Parte 2</div>
+  <h1>La torre de <em style="color:#E9A882">control</em></h1>
+  <p class="lead">Ver en vivo qué hace cada agente, aprobarle cosas desde afuera y lanzarlo con un botón. Construida con su propio harness.</p>
+  <div class="meta">AUMENTA · Cursada IA 2026 · ← → navegar · F pantalla completa · N notas</div>
+  <div class="note">Encuadre (1 min): la clase pasada armamos el harness en abstracto (guías, sensores, loop). Hoy lo usamos para construir una app real: la Torre. Y el remate: cuando la Torre funciona, la conectamos a los hooks de su propio repo y vemos a los agentes construyéndola desde adentro.
+Antes de empezar: VS Code abierto en la carpeta torre/, la Sesión 1 de Claude Code con la Torre levantada y la pestaña http://127.0.0.1:4317 abierta (no mostrarla todavía).</div>
+</section>
+
+<!-- 2 · REPASO -->
+<section class="slide">
+  <div class="kicker">Repaso en un diagrama</div>
+  <h2>Agente = <em>modelo + harness</em>. El harness guía antes y mide después.</h2>
+  <svg viewBox="0 0 1000 330" style="width:100%;max-height:52vh">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#B24A24"/></marker></defs>
+    <rect x="20" y="70" width="250" height="190" rx="16" fill="#E7EFF8" stroke="#C9D9EC"/>
+    <text x="145" y="110" text-anchor="middle" font-size="22" font-weight="800" fill="#2B5C8F">GUÍAS · antes</text>
+    <text x="145" y="150" text-anchor="middle" font-size="17" fill="#3C424B">CLAUDE.md · SPEC.md</text>
+    <text x="145" y="180" text-anchor="middle" font-size="17" fill="#3C424B">agentes y permisos</text>
+    <text x="145" y="210" text-anchor="middle" font-size="17" fill="#3C424B">features.json</text>
+    <rect x="375" y="95" width="250" height="140" rx="70" fill="#12141A"/>
+    <text x="500" y="160" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">MODELO</text>
+    <text x="500" y="190" text-anchor="middle" font-size="15" fill="#B9C0CA">actúa con herramientas</text>
+    <rect x="730" y="70" width="250" height="190" rx="16" fill="#FBEDE6" stroke="#F1CDBD"/>
+    <text x="855" y="110" text-anchor="middle" font-size="22" font-weight="800" fill="#B24A24">SENSORES · después</text>
+    <text x="855" y="150" text-anchor="middle" font-size="17" fill="#3C424B">lint del archivo</text>
+    <text x="855" y="180" text-anchor="middle" font-size="17" fill="#3C424B">npm run check</text>
+    <text x="855" y="210" text-anchor="middle" font-size="17" fill="#3C424B">Stop hook · revisor</text>
+    <path d="M270 165 L370 165" stroke="#B24A24" stroke-width="3" marker-end="url(#ah)"/>
+    <path d="M625 165 L725 165" stroke="#B24A24" stroke-width="3" marker-end="url(#ah)"/>
+    <path d="M855 262 C855 320, 145 320, 145 264" stroke="#1F6B4D" stroke-width="3" fill="none" stroke-dasharray="8 6" marker-end="url(#ah)"/>
+    <text x="500" y="318" text-anchor="middle" font-size="16" font-weight="700" fill="#1F6B4D">LOOP: si el sensor falla, vuelve con el error (Ralph loop · memoria en archivos)</text>
+  </svg>
+  <div class="note">Repaso de 3 minutos, sin volver a explicar todo:
+- Agente = modelo + harness. El modelo es el mismo para todos; lo que cambia los resultados es el harness.
+- Guías (antes de actuar): CLAUDE.md, SPEC con reglas numeradas, agentes con permisos, features.json.
+- Sensores (después): primero los computacionales (lint, tipos, tests: baratos, deterministas), después los inferenciales (un revisor con modelo).
+- Loop: si el sensor falla, el error vuelve como entrada. Ralph loop = relanzar con el mismo prompt; la memoria vive en archivos (PROGRESS.md, features.json), no en el contexto.
+Pregunta puente: "con tres agentes corriendo, ¿cómo sé qué está haciendo cada uno?"</div>
+</section>
+
+<!-- 3 · EL PROBLEMA -->
+<section class="slide">
+  <div class="kicker">El problema</div>
+  <h2>¿Qué está haciendo <em>cada agente</em> ahora mismo?</h2>
+  <div class="grid g4">
+    <div class="term small"><span class="c">sesión 1 · constructor</span>
+▍ Running npm run check…
+<span class="y">? ¿está trabado o pensando?</span></div>
+    <div class="term small"><span class="c">sesión 2 · otro agente</span>
+Do you want to proceed?
+❯ 1. Yes
+<span class="y">? hace 12 min que espera</span></div>
+    <div class="term small"><span class="c">sesión 3 · revisión</span>
+● Agent(revisor)
+  ⎿ Done
+<span class="y">? ¿aprobó o observó?</span></div>
+    <div class="term small"><span class="c">sesión 4 · loop</span>
+vuelta 7/10…
+<span class="y">? ¿cuántas vueltas por tarea?</span></div>
+  </div>
+  <div class="quote">Cuatro sesiones, cero visibilidad. El que <em>te necesita</em> no grita: espera.</div>
+  <div class="note">Contar la experiencia real: con varios agentes en paralelo, el cuello de botella sos vos. Un agente frenado en un permiso no avisa, se queda esperando. Otro está en el intento 6 de hacer pasar un test y no lo sabés. La Torre resuelve eso: una pantalla con el estado de cada agente.
+No hay que leer cada sesión: hay que saber a cuál mirar.</div>
+</section>
+
+<!-- 4 · HOOKS -->
+<section class="slide">
+  <div class="kicker">Los hooks como sistema nervioso</div>
+  <h2>Cada cosa que pasa en Claude Code <em>dispara un evento</em></h2>
+  <div class="flow">
+    <div class="box dark"><span class="ico">🤖</span><b>Claude Code</b><span>SessionStart · UserPromptSubmit<br>PreToolUse · PostToolUse<br>PermissionRequest · Notification<br>SubagentStart/Stop · Stop</span></div>
+    <div class="arr">→<small>hook http<br>POST</small></div>
+    <div class="box hl"><span class="ico">📡</span><b>127.0.0.1:4317/eventos</b><span>solo local · timeout 2 s<br>si está apagada, Claude sigue</span></div>
+    <div class="arr">→</div>
+    <div class="box"><span class="ico">🗄️</span><b>SQLite</b><span>JSON crudo + campos normalizados<br>hora de llegada</span></div>
+    <div class="arr">→<small>SSE</small></div>
+    <div class="box ok"><span class="ico">🗼</span><b>Torre</b><span>tablero en vivo</span></div>
+  </div>
+  <div class="term small" style="margin-top:20px">"PreToolUse": [{ "hooks": [{ <span class="y">"type": "http"</span>, "url": "http://127.0.0.1:4317/eventos", "timeout": 2 }] }]</div>
+  <div class="note">Qué explicar:
+- Un hook es un punto donde Claude Code avisa (o pregunta) algo. Los configuramos en .claude/settings.json del proyecto.
+- El tipo "http" manda el JSON del evento por POST. Respuesta vacía = "no decido nada, solo miro".
+- Lo que encontramos en F0 (no lo que suponíamos): SessionStart NO acepta http → usamos un hook "command" (scripts/enviar-evento.mjs). Ningún evento trae hora: la pone la Torre. Si la Torre está apagada, el hook falla en silencio y Claude Code sigue igual (lo probamos).
+- Todo local: los eventos traen prompts y código. Nunca salen de la máquina.
+Mostrar: docs/eventos.md y una línea de fixtures/eventos-crudos.jsonl.</div>
+</section>
+
+<!-- 5 · ESTADOS -->
+<section class="slide">
+  <div class="kicker">Los 5 estados</div>
+  <h2>Una función pura: <em>eventos de un agente → estado</em></h2>
+  <div class="grid g5">
+    <div class="st v"><span class="t">🟢 En vuelo</span><span class="ev">SubagentStart</span><span class="ev">UserPromptSubmit</span><span class="ev">Pre/PostToolUse</span></div>
+    <div class="st e"><span class="t">⏸️ En espera</span><span class="ev">Stop</span><span class="ev">idle_prompt</span><span class="ev">SessionStart</span></div>
+    <div class="st n"><span class="t">🙋 Te necesita</span><span class="ev">PermissionRequest</span><span class="ev">permission_prompt</span><span class="ev">pedir_revision (F4)</span></div>
+    <div class="st tr"><span class="t">⚠️ Trabado</span><span class="ev">3 fallos del check</span><span class="ev">5 ediciones mismo archivo</span><span class="ev">10 min sin señal</span></div>
+    <div class="st a"><span class="t">✅ Aterrizó</span><span class="ev">SubagentStop</span><span class="ev">SessionEnd</span></div>
+  </div>
+  <p class="sub">Prioridad: ✅ &gt; 🙋 &gt; ⚠️ &gt; sin señal &gt; estado base · <code>src/core/estado.ts</code> · testeada con los eventos reales de F0</p>
+  <div class="note">Punto clave: la máquina de estados es una función pura (recibe la lista de eventos, devuelve el estado). Por eso se testea sin levantar nada, con los fixtures reales que capturamos en F0.
+Casos borde que salieron de la captura real (contarlos, son buenos para mostrar que "verificar antes de diseñar" paga):
+- el regreso de un subagente llega como UserPromptSubmit (no lo escribió un humano);
+- al compactar llega un SubagentStop sin SubagentStart (agent_type vacío) → no se muestra;
+- --resume reusa el session_id → un SessionStart revive a un agente que ya había aterrizado;
+- un subagente que nunca manda SubagentStop → "sin señal" a los 10 min.
+Mostrar: SPEC.md, tabla E1–E14.</div>
+</section>
+
+<!-- 6 · STOP HOOK -->
+<section class="slide">
+  <div class="kicker">El hook Stop</div>
+  <h2>"Terminado" no lo decide el modelo: <em>lo decide el check</em></h2>
+  <div class="flow">
+    <div class="box dark"><span class="ico">🤖</span><b>"Listo, terminé"</b><span>el agente quiere cerrar</span></div>
+    <div class="arr">→<small>Stop</small></div>
+    <div class="box hl"><span class="ico">🧪</span><b>check-gate.mjs</b><span>npm run check<br>lint + tipos + tests</span></div>
+    <div class="arr">→</div>
+    <div style="flex:1.2;display:flex;flex-direction:column;gap:10px">
+      <div class="box ok"><b>✓ pasa</b><span>cierra el turno</span></div>
+      <div class="box" style="border-color:var(--terra)"><b>✗ falla</b><span><code>{"decision":"block","reason":"&lt;error real&gt;"}</code><br>vuelve a trabajar con el error</span></div>
+    </div>
+  </div>
+  <p class="sub"><code>stop_hook_active: true</code> = "ya te bloqueé una vez" → el gate deja cerrar y no hay bucle infinito.</p>
+  <div class="note">Es la idea más importante de la clase: la definición de terminado es un comando, no una opinión del modelo.
+- El hook Stop corre cuando el agente quiere cerrar. Si npm run check falla, devuelve {"decision":"block","reason": ...} con las últimas líneas del error real: el agente sigue trabajando con eso como entrada.
+- stop_hook_active evita el bucle: la segunda vez deja cerrar (y además Claude Code corta solo a los 8 bloqueos seguidos).
+- Si no hay cambios sin commitear, el gate no corre nada (no hay qué verificar).
+- El check tiene alcance: tests de tareas "pasa" + la tarea "en_curso". Así cada vuelta del loop puede quedar en verde sin tener toda la SPEC hecha, pero nada de lo anterior se puede romper.
+Mostrar: scripts/check-gate.mjs (es corto).</div>
+</section>
+
+<!-- 7 · HUMANO EN EL LOOP -->
+<section class="slide">
+  <div class="kicker">El humano en el loop</div>
+  <h2>Todo es autónomo, <em>menos tres decisiones</em></h2>
+  <svg viewBox="0 0 1000 300" style="width:100%;max-height:46vh">
+    <defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F6B4D"/></marker></defs>
+    <ellipse cx="500" cy="150" rx="300" ry="110" fill="none" stroke="#1F6B4D" stroke-width="3" stroke-dasharray="10 7" marker-end="url(#ah2)"/>
+    <text x="500" y="140" text-anchor="middle" font-size="24" font-weight="800" fill="#12141A">loop autónomo</text>
+    <text x="500" y="172" text-anchor="middle" font-size="16" fill="#3C424B">elige tarea · implementa · check · revisa · commit</text>
+    <g><rect x="40" y="20" width="230" height="56" rx="28" fill="#FDF3E0" stroke="#F2DDB0"/><text x="155" y="55" text-anchor="middle" font-size="18" font-weight="800" fill="#8A5A00">🚧 aprobar la SPEC</text></g>
+    <g><rect x="730" y="20" width="230" height="56" rx="28" fill="#FDF3E0" stroke="#F2DDB0"/><text x="845" y="55" text-anchor="middle" font-size="18" font-weight="800" fill="#8A5A00">🚧 merge a main</text></g>
+    <g><rect x="360" y="232" width="280" height="56" rx="28" fill="#FDF3E0" stroke="#F2DDB0"/><text x="500" y="267" text-anchor="middle" font-size="18" font-weight="800" fill="#8A5A00">🚧 todo lo destructivo</text></g>
+  </svg>
+  <p class="sub">En la Torre, una compuerta es una tarjeta en 🙋: un permiso, una revisión pedida (F4).</p>
+  <div class="note">Una compuerta humana es un lugar explícito donde el loop frena y espera. Las definimos en la SPEC, no las improvisamos:
+1. Aprobar la SPEC (G1 de esta construcción).
+2. Hacer merge a main (el humano integra el trabajo de los carriles).
+3. Todo lo destructivo: borrar worktrees o ramas, reset, push.
+En la configuración: permisos por lista blanca (allow: npm run, node scripts, git status/diff/add/commit; ask: npm install, git push; deny: rm -rf, git reset --hard, leer .env).
+Hoy el permiso se aprueba en el panel de Claude Code. Lo que sigue (slide 13c): aprobarlo desde la Torre.</div>
+</section>
+
+<!-- 8 · ATASCOS -->
+<section class="slide">
+  <div class="kicker">Detectar atascos</div>
+  <h2>Un agente trabado <em>parece</em> un agente trabajando</h2>
+  <div class="grid g3">
+    <div class="card"><span class="big-ico">🔁</span><h3>3 fallos seguidos del check</h3><p><code>npm run check</code> que falla, o un Stop bloqueado por el gate. Se resetea cuando el check pasa.</p></div>
+    <div class="card"><span class="big-ico">✏️</span><h3>5 ediciones al mismo archivo</h3><p>sin que el check pase en el medio. Está dando vueltas sobre lo mismo.</p></div>
+    <div class="card"><span class="big-ico">📵</span><h3>10 min sin señal</h3><p>estaba en vuelo y no llegó nada más. Se cortó o se colgó.</p></div>
+  </div>
+  <div class="quote">Los umbrales se configuran. Lo importante: <em>son reglas computacionales</em>, no un modelo opinando.</div>
+  <div class="note">Todo sale de los eventos que ya llegan: un PostToolUseFailure de Bash con "npm run check" es un fallo; un PostToolUse del mismo comando es un check que pasa; un Stop con stop_hook_active: true es un cierre bloqueado por el gate.
+Ejercicio mental para los alumnos: ¿qué otra señal de atasco agregarían? (Ej.: el mismo comando fallando con el mismo error). Ese es el ejercicio (a) de la guía.
+Tests: tests/F2/R08-trabado.test.ts.</div>
+</section>
+
+<!-- 9 · ROUTING -->
+<section class="slide">
+  <div class="kicker">Routing dentro de Claude Code</div>
+  <h2>Cada rol con <em>su modelo y sus permisos</em></h2>
+  <div class="flow">
+    <div class="box"><span class="ico">🧭</span><b>arquitecto</b><span class="chip opus" style="margin:4px auto">opus</span><span>solo lectura · elige UNA tarea y la descompone</span></div>
+    <div class="arr">→</div>
+    <div class="box"><span class="ico">🛠️</span><b>programador</b><span class="chip sonnet" style="margin:4px auto">sonnet</span><span>edita solo los archivos de la tarea · check hasta verde</span></div>
+    <div class="arr">→</div>
+    <div class="box"><span class="ico">🔍</span><b>revisor</b><span class="chip opus" style="margin:4px auto">opus</span><span>contexto limpio · ve solo el diff y SPEC.md · cita R#</span></div>
+    <div class="arr">→</div>
+    <div class="box"><span class="ico">🎭</span><b>tester-ui</b><span class="chip haiku" style="margin:4px auto">haiku</span><span>corre Playwright · reporta con captura</span></div>
+  </div>
+  <div class="term small" style="margin-top:18px"><span class="c"># .claude/agents/revisor.md</span>
+---
+name: revisor
+model: <span class="y">opus</span>
+tools: Read, Grep, Glob
+---</div>
+  <div class="note">El routing no es solo "qué modelo": es modelo + herramientas + contexto.
+- Arquitecto en opus porque decide (barato equivocarse poco). Solo lectura: nunca edita.
+- Programador en sonnet: es el que más tokens consume, conviene un modelo rápido y bueno programando.
+- Revisor en opus con contexto LIMPIO: no vio cómo se hizo, así que no está sesgado. Solo ve el diff y la SPEC, y solo reporta lo que rompe una regla citando R#.
+- Tester-ui en haiku: correr Playwright y leer el resultado es mecánico.
+/siguiente encadena los cuatro; si el revisor observa algo, vuelve al programador (máx. 2 rondas) y si no se resuelve, la tarea queda "bloqueada" en PROGRESS.md.
+En la Torre cada uno aparece como su propia tarjeta adentro de la sesión.</div>
+</section>
+
+<!-- 10 · MAPA DE ARCHIVOS -->
+<section class="slide">
+  <div class="kicker">El mapa del harness</div>
+  <h2>Cada archivo tiene <em>un solo trabajo</em></h2>
+  <div class="tree">
+<span class="tg gu">GUÍA</span>CLAUDE.md <i>· índice de menos de 100 líneas</i><br>
+<span class="tg gu">GUÍA</span>SPEC.md <i>· reglas R1…R36, casos borde E1…E14</i><br>
+<span class="tg me">MEMORIA</span>features.json <i>· una tarea por regla, estado falla/en_curso/pasa</i><br>
+<span class="tg me">MEMORIA</span>PROGRESS.md <i>· qué se hizo, qué se decidió, qué sigue</i><br>
+<span class="tg lo">LOOP</span>PROMPT.md + scripts/loop.mjs <i>· Ralph loop con topes</i><br>
+<span class="tg se">SENSOR</span>scripts/check-gate.mjs + npm run check <i>· lint + tipos + tests</i><br>
+<span class="tg co">CONFIG</span>.claude/settings.json <i>· permisos por lista blanca + hooks</i><br>
+<span class="tg ro">ROLES</span>.claude/agents/ <i>· arquitecto · programador · revisor · tester-ui</i><br>
+<span class="tg at">ATAJOS</span>.claude/commands/ <i>· /siguiente · /check · /revisar</i>
+  </div>
+  <div class="note">Recorrer el árbol abriendo cada archivo en VS Code (10 segundos cada uno).
+Mensajes clave:
+- CLAUDE.md es un índice, no una enciclopedia: comandos, reglas no obvias y dónde está cada cosa. Regla de Hashimoto: si el agente se equivoca dos veces en lo mismo, se agrega una línea que lo evite.
+- La memoria vive en archivos: el Ralph loop relanza Claude de cero cada vuelta y lo único que recuerda es features.json + PROGRESS.md + git.
+- Todo lo que se puede verificar con un comando (computacional) se hace con un comando antes de gastar un modelo (inferencial).</div>
+</section>
+
+<!-- 11 · LA DEMO -->
+<section class="slide divider">
+  <div class="kicker">La demo</div>
+  <h2>La app que se construye <em style="color:#E9A882">adentro de sí misma</em></h2>
+  <div class="flow" style="margin-top:8px">
+    <div class="box dark"><span class="ico">💬</span><b>Sesión 2 · Constructor</b><span>Claude Code en VS Code<br><code>/siguiente CLASE</code></span></div>
+    <div class="arr" style="color:#E9A882">→<small style="color:#B9C6D4">hooks</small></div>
+    <div class="box dark"><span class="ico">🗼</span><b>Torre</b><span>muestra al arquitecto, al programador y al revisor…</span></div>
+    <div class="arr" style="color:#E9A882">→</div>
+    <div class="box dark"><span class="ico">🧱</span><b>…que construyen la Torre</b><span>una tarea · un commit</span></div>
+  </div>
+  <div class="term" style="margin-top:22px"><span class="c"># Sesión 1 · Torre (abierta desde antes, no se cierra)</span>
+Levantá la Torre con npm run torre en segundo plano y abrí http://127.0.0.1:4317 en el navegador.
+<span class="c"># Sesión 2 · Constructor (modo: preguntar antes de editar)</span>
+/siguiente CLASE</div>
+  <div class="note">El momento central. Todo desde Claude Code en VS Code, con la carpeta torre/ abierta (si abrís otra carpeta no cargan los hooks, los agentes ni /siguiente).
+1. La Sesión 1 ya levantó la Torre antes de clase. Pestaña del navegador en http://127.0.0.1:4317.
+2. Abrí una conversación nueva de Claude Code (Sesión 2). Poné el modo de permisos en "preguntar antes de editar" y escribí /siguiente CLASE.
+3. Mirá la Torre con los alumnos: la sesión aparece en 🟢; el arquitecto elige la tarea y aterriza (✅); el programador escribe el código (🟢, y 🙋 si pide permiso: lo aprobás en el panel de Claude Code); el revisor controla y aterriza; commit; la sesión queda en ⏸️.
+Si no aparecen tarjetas: ¿la Sesión 1 sigue abierta? ¿VS Code está abierto en torre/? Los hooks se leen al abrir la conversación: abrí una nueva.
+Plan B: en la Sesión 1, "Corré node scripts/reproducir.mjs para mostrar eventos grabados".</div>
+</section>
+
+<!-- 12 · MEDIR -->
+<section class="slide">
+  <div class="kicker">Medir el harness</div>
+  <h2>Si no lo medís, <em>no sabés si el harness mejora</em></h2>
+  <div class="grid g4">
+    <div class="metric"><div class="k">vueltas por tarea</div><div class="n">1,8</div><p>cada Stop del principal en una sesión</p></div>
+    <div class="metric"><div class="k">fallos del check</div><div class="n">4</div><p>por sesión · ¿qué regla falta en CLAUDE.md?</p></div>
+    <div class="metric"><div class="k">minutos en 🙋</div><div class="n">7</div><p>tiempo que el agente te esperó a vos</p></div>
+    <div class="metric"><div class="k">tiempo por agente</div><div class="n">12′</div><p>del primer al último evento</p></div>
+  </div>
+  <p class="sub">Números de ejemplo. La franja de arriba de la Torre los calcula de los mismos eventos (<code>src/core/metricas.ts</code>).</p>
+  <div class="note">Cómo leer las métricas:
+- Vueltas por tarea alta → la SPEC es ambigua o la tarea es grande: partirla.
+- Muchos fallos del check → falta una guía (una línea en CLAUDE.md) o un sensor más rápido (el lint por archivo en PostToolUse).
+- Muchos minutos en 🙋 → el humano es el cuello de botella: ampliar la lista blanca de permisos o aprobar desde la Torre (F4).
+- Tiempo por agente: dónde se va el reloj (¿el revisor tarda más que el programador?).
+Mostrar la franja real en la Torre después de la demo.</div>
+</section>
+
+<!-- 13a · UNA TAREA EN VIVO -->
+<section class="slide">
+  <div class="kicker">Construcción en vivo · 13a · una tarea</div>
+  <h2>Una tarea en vivo: <em>la pestaña te avisa</em> quién te necesita</h2>
+  <div class="flow">
+    <div class="box"><span class="ico">🟢</span><b>sesión</b><span>/siguiente CLASE</span></div>
+    <div class="arr">→</div>
+    <div class="box"><span class="ico">🧭</span><b>arquitecto</b><span>elige R34 · ✅</span></div>
+    <div class="arr">→</div>
+    <div class="box hl"><span class="ico">🛠️</span><b>programador</b><span>🟢 escribe · 🙋 si pide permiso</span></div>
+    <div class="arr">→</div>
+    <div class="box"><span class="ico">🔍</span><b>revisor</b><span>solo diff + SPEC · ✅</span></div>
+    <div class="arr">→</div>
+    <div class="box ok"><span class="ico">⏸️</span><b>commit</b><span>la sesión espera</span></div>
+  </div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="term"><span class="c"># Sesión 2 · Constructor</span>
+/siguiente CLASE</div>
+    <div class="term"><span class="c"># pestaña del navegador, después de R34</span>
+<span class="y">Torre (🙋 1)</span></div>
+  </div>
+  <div class="note">Paso a paso (10–15 min):
+1. Sesión 2, modo "preguntar antes de editar": /siguiente CLASE. Construye UNA tarea: R34, el título de la pestaña muestra cuántos agentes te necesitan ("Torre (🙋 2)").
+2. Qué mirar en la Torre: sesión 🟢 → aparece el arquitecto y aterriza → el programador en 🟢 (si pide permiso, 🙋: aprobalo en el panel de Claude Code) → el revisor → commit → la sesión queda ⏸️. Clic en una tarjeta = su línea de tiempo.
+3. Para ver el resultado: en la Sesión 1, "Corré npm run build", y recargá la pestaña de la Torre.
+4. Probarlo: en la Sesión 2, "Creá el archivo prueba-permiso.txt con el texto hola." → pide permiso → la tarjeta pasa a 🙋 y la pestaña dice "Torre (🙋 1)" → aprobá en el panel → vuelve.
+Si se traba (⚠️ o más de 15 min): mostrá /check en la Sesión 2 y pasá al plan B.
+Plan B: en la Sesión 1, "Pasá a la rama f4-f5-resuelto, reiniciá la Torre y abrila" (R34–R36 ya resueltos). Volver: "Volvé a la rama main y reiniciá la Torre".</div>
+</section>
+
+<!-- 13b · EL LOOP -->
+<section class="slide">
+  <div class="kicker">Construcción en vivo · 13b · el loop</div>
+  <h2>El loop <em>construye solo</em>: una sesión nueva por vuelta</h2>
+  <svg viewBox="0 0 1000 250" style="width:100%;max-height:40vh">
+    <defs><marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#B24A24"/></marker></defs>
+    <rect x="20" y="85" width="190" height="80" rx="14" fill="#12141A"/>
+    <text x="115" y="120" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">loop.mjs</text>
+    <text x="115" y="146" text-anchor="middle" font-size="14" fill="#B9C0CA">relanza con PROMPT.md</text>
+    <rect x="290" y="20" width="250" height="80" rx="14" fill="#E6F3EE" stroke="#BFE0D2"/>
+    <text x="415" y="55" text-anchor="middle" font-size="18" font-weight="800" fill="#1F6B4D">vuelta 1 · sesión nueva</text>
+    <text x="415" y="81" text-anchor="middle" font-size="15" fill="#3C424B">R35 ocultar aterrizados → commit</text>
+    <rect x="290" y="150" width="250" height="80" rx="14" fill="#E6F3EE" stroke="#BFE0D2"/>
+    <text x="415" y="185" text-anchor="middle" font-size="18" font-weight="800" fill="#1F6B4D">vuelta 2 · sesión nueva</text>
+    <text x="415" y="211" text-anchor="middle" font-size="15" fill="#3C424B">R36 titila si 🙋 &gt; 1 min → commit</text>
+    <rect x="640" y="85" width="340" height="80" rx="14" fill="#FDF3E0" stroke="#F2DDB0"/>
+    <text x="810" y="118" text-anchor="middle" font-size="17" font-weight="800" fill="#8A5A00">corta solo</text>
+    <text x="810" y="144" text-anchor="middle" font-size="14" fill="#3C424B">fase terminada · tope de vueltas · 2 sin avance</text>
+    <path d="M210 115 L285 65" stroke="#B24A24" stroke-width="3" marker-end="url(#ah3)"/>
+    <path d="M210 135 L285 185" stroke="#B24A24" stroke-width="3" marker-end="url(#ah3)"/>
+    <path d="M540 60 L635 110" stroke="#B24A24" stroke-width="3" marker-end="url(#ah3)"/>
+    <path d="M540 190 L635 140" stroke="#B24A24" stroke-width="3" marker-end="url(#ah3)"/>
+  </svg>
+  <div class="term small" style="margin-top:14px"><span class="c"># Sesión 3 · Loop</span>
+Corré node scripts/loop.mjs --fase CLASE --vueltas 2 en segundo plano y avisame el resumen cuando termine.</div>
+  <div class="note">Paso a paso (10–15 min, mientras corre mostrá la slide 12 de métricas):
+1. Abrí la Sesión 3 y pegá el prompt. No hay que aprobar nada: el loop corre sin vos.
+2. Explicá el Ralph loop: el script lanza Claude con el mismo prompt (PROMPT.md = /siguiente CLASE), Claude hace UNA tarea y termina; el script lo vuelve a lanzar hasta que no quedan tareas "falla" en la fase. Corta solo: fase terminada, tope de vueltas o 2 vueltas seguidas sin avance. La memoria entre vueltas está en archivos: features.json, PROGRESS.md y git.
+3. Qué mirar en la Torre: aparece una tarjeta "principal" nueva por vuelta, con sus subagentes; la franja de arriba suma vueltas por tarea y fallos del check.
+4. Cuando la Sesión 3 avise el resumen: en la Sesión 1, "Corré npm run build", recargá la Torre y mostrá la casilla "Ocultar aterrizados" (R35).
+Corre con la suscripción: consume cuota del plan, no se cobra.
+Plan B: si tarda más de 15 min, seguí con la slide 13c y volvé al final; o en la Sesión 1, "Pasá a la rama f4-f5-resuelto, reiniciá la Torre y abrila".</div>
+</section>
+
+<!-- 13c · LO QUE SIGUE -->
+<section class="slide">
+  <div class="kicker">Construcción en vivo · 13c · lo que sigue</div>
+  <h2>Lo que sigue: <em>aprobar y lanzar</em> desde la Torre</h2>
+  <div class="grid g3">
+    <div class="card"><span class="big-ico">🙋→✅</span><h3>Aprobar permisos</h3><p>agente → <code>PermissionRequest</code> → la Torre retiene → <b>Permitir / Denegar</b> → la decisión vuelve al agente.</p></div>
+    <div class="card"><span class="big-ico">💬</span><h3>Pedir revisión</h3><p>un servidor MCP con <code>pedir_revision</code>: el agente queda en 🙋 hasta que comentás, y sigue con tu comentario.</p></div>
+    <div class="card"><span class="big-ico">🚀</span><h3>Lanzar agentes</h3><p>botón <b>Nuevo agente</b> → worktree → <code>claude -p</code> → tarjeta con salida en vivo y <b>Detener</b>.</p></div>
+  </div>
+  <div class="term small" style="margin-top:18px"><span class="c"># opcional · Sesión 1 · ya resuelto en una rama aparte</span>
+Pasá a la rama f4-f5-resuelto, reiniciá la Torre y abrila.
+<span class="c"># Sesión 2</span>
+Creá el archivo prueba-permiso.txt con el texto hola.</div>
+  <div class="note">Esta parte no se construye en vivo: se cuenta como arquitectura (5 min). Está especificada en SPEC.md (R22–R33) y en features.json como "falla".
+- Aprobar: un segundo hook http de PermissionRequest apunta a /permisos. Si alguien mira la Torre, el servidor retiene la respuesta hasta que decidís (o 60 s); si nadie mira, Claude Code pregunta como siempre. Seguridad: solo acepta decisiones del propio origen de la Torre.
+- Revisión: MCP = la forma estándar de darle herramientas nuevas a un agente.
+- Lanzar: validación de entrada, sin shell, topes de vueltas y de agentes simultáneos; borrar el worktree es decisión humana.
+Demo opcional (si sobra tiempo): en la Sesión 1 pasá a la rama f4-f5-resuelto. En la Sesión 2 (modo "preguntar antes de editar") pedí crear prueba-permiso.txt → arriba del tablero aparece el pedido → Permitir desde la Torre → el archivo se crea.
+Al terminar: en la Sesión 1, "Volvé a la rama main y reiniciá la Torre".</div>
+</section>
+
+<!-- 14 · PARA LLEVARSE -->
+<section class="slide cover">
+  <div class="kicker">Para llevarse</div>
+  <h1>Verificá antes de diseñar. <em style="color:#E9A882">Medí</em> lo que construís.</h1>
+  <p class="lead">1 · Los hooks son el sistema nervioso: cualquier herramienta puede escucharlos.<br>2 · "Terminado" lo define un comando (Stop + check), no el modelo.<br>3 · El humano decide en compuertas explícitas; todo lo demás, autónomo.</p>
+  <div class="meta">Para la próxima: conectá los hooks de un proyecto tuyo a la Torre (docs/clase/guia-alumnos.md) · AUMENTA · Cursada IA 2026</div>
+  <div class="note">Cierre (3 min):
+- F0 nos enseñó que la doc y la realidad difieren (SessionStart sin http, eventos sin hora, el compactador como subagente fantasma). Por eso se captura antes de diseñar.
+- La Torre es un sensor del harness: muestra dónde se pierde el tiempo.
+- Tarea: guía para alumnos, con 3 ejercicios: (a) un sensor nuevo en el check, (b) un subagente con su propio modelo y permisos, (c) una compuerta humana que aparezca en la Torre.</div>
+</section>
+
+</div>
+<div class="footer">AUMENTA · Cursada IA 2026 · Harness y loop engineering · Parte 2</div>
+<div class="nav" id="nav">1 / 16</div>
+<div class="notes" id="notes"><b>Notas</b><span id="notesTx"></span></div>
+<script>
+(function(){
+var slides=[].slice.call(document.querySelectorAll(".slide")), i=0,
+    nav=document.getElementById("nav"), bar=document.getElementById("progress"),
+    notes=document.getElementById("notes"), notesTx=document.getElementById("notesTx"),
+    foot=document.querySelector(".footer");
+function show(n){
+  i=Math.max(0,Math.min(slides.length-1,n));
+  slides.forEach(function(s,k){s.classList.toggle("on",k===i);});
+  nav.textContent=(i+1)+" / "+slides.length;
+  bar.style.width=((i+1)/slides.length*100)+"%";
+  var dark=slides[i].classList.contains("cover")||slides[i].classList.contains("divider");
+  nav.style.color=foot.style.color=dark?"#7F93A8":"#787F89";
+  var nt=slides[i].querySelector(".note"); notesTx.textContent=nt?nt.textContent:"—";
+  history.replaceState(null,"","#"+(i+1));
+}
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowRight"||e.key==="PageDown"||e.key===" "){e.preventDefault();show(i+1);}
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();show(i-1);}
+  else if(e.key==="Home")show(0);
+  else if(e.key==="End")show(slides.length-1);
+  else if(e.key==="n"||e.key==="N")notes.classList.toggle("show");
+  else if(e.key==="f"||e.key==="F"){ if(document.fullscreenElement)document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+});
+document.addEventListener("click",function(e){
+  if(e.target.closest(".notes,.term")) return;
+  if(e.clientX>window.innerWidth*0.85) show(i+1);
+  else if(e.clientX<window.innerWidth*0.15) show(i-1);
+});
+var h=parseInt((location.hash||"").replace("#",""),10); show(isNaN(h)?0:h-1);
+})();
+</script>
+</body>
+</html>

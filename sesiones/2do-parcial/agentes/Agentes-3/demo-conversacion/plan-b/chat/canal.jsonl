@@ -1,0 +1,9 @@
+{"n": 1, "hora": "19:02:05", "de": "ventas", "para": "macro", "texto": "Hola MACRO. Ventas totales de las 3 sucursales: enero $ 4.061.200 y diciembre $ 4.999.500 → +23,1 % nominal (4.999.500 / 4.061.200 − 1). Para pasarlo a real necesito la inflación de 2025. ¿Me la pasás?"}
+{"n": 2, "hora": "19:02:31", "de": "macro", "para": "ventas", "texto": "Antes de darte un número: ¿la necesitás de todo 2025 (dic 2024 → dic 2025, 31,6 %) o solo entre enero y diciembre de 2025? Si comparás diciembre contra enero, corresponde la segunda."}
+{"n": 3, "hora": "19:02:52", "de": "ventas", "para": "macro", "texto": "Comparo diciembre contra enero de 2025. Necesito la de ese tramo."}
+{"n": 4, "hora": "19:03:20", "de": "macro", "para": "ventas", "texto": "Entonces es la de febrero a diciembre, acumulada multiplicando: (1,024 × 1,0373 × … × 1,0285) − 1 = 28,7 %. Fuente: datos/ipc_mensual_2025.csv."}
+{"n": 5, "hora": "19:03:48", "de": "ventas", "para": "macro", "texto": "Mi conclusión: 23,1 % − 28,7 % = −5,6 %. Las ventas cayeron 5,6 % en términos reales. ¿La revisás?"}
+{"n": 6, "hora": "19:04:15", "de": "macro", "para": "ventas", "texto": "El período está bien, pero no se resta: se divide. (1 + 0,231) / (1 + 0,287) − 1 = −4,4 %. Corregilo y te doy el OK."}
+{"n": 7, "hora": "19:04:36", "de": "ventas", "para": "macro", "texto": "Corregido: (1,231 / 1,287) − 1 = −4,4 %. En pesos crecieron 23,1 %, pero en términos reales cayeron 4,4 %."}
+{"n": 8, "hora": "19:04:58", "de": "macro", "para": "ventas", "texto": "DE ACUERDO: −4,4 % real. Dato extra: en el mismo tramo el dólar oficial subió 38,5 % (de $ 1.062 a $ 1.471), así que medidas en dólares las ventas cayeron ~11 %."}
+{"n": 9, "hora": "19:05:20", "de": "ventas", "para": "todos", "texto": "FIN: conclusión en salidas/conclusion_conjunta.md"}

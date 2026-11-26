@@ -1,0 +1,11 @@
+Datos de entrada (2025, ya limpios):
+
+- ipc_mensual_2025.csv            Inflación mensual (IPC nacional, INDEC vía datos.gob.ar), en %.
+- dolar_oficial_2025.csv          Dólar oficial BNA vendedor, promedio mensual, en $ por US$ (fuente: datos.gob.ar).
+- ventas_sucursales_2025_auditado.csv
+                                  Ventas mensuales por sucursal, en $. Versión limpia y auditada en la clase del 24/09:
+                                  Centro sep corregido (tenía un cero de más: 21.580.000 → 2.158.000).
+                                  Norte nov queda negativo a propósito: es una devolución.
+- ventas_sucursales_2025.csv      El archivo SUCIO original (para el bonus o para repasar).
+- estilo.md                       Guía de estilo común para los gráficos del tablero.
+- respaldo/                       IPC y dólar 2024-2026 por si no hay conexión.

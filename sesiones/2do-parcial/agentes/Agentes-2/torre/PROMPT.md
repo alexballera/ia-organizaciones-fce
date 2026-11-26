@@ -1,0 +1,1 @@
+/siguiente {{FASE}} — modo loop: nadie mira la terminal. Hacé UNA vuelta completa (una sola tarea). Si algo necesita una decisión humana, marcá la tarea como bloqueada con el motivo en PROGRESS.md, commiteá y terminá.

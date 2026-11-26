@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Versiones · en vivo</title>
+<style>
+:root{--bg:#FBFAF7;--card:#fff;--ink:#12141A;--body:#3C424B;--mute:#787F89;--line:#E2DFD8;
+  --navy:#173B5E;--terra:#B24A24;--terra-bg:#FBEDE6;--green:#1F6B4D;--green-bg:#E6F3EE;--wait-bg:#F3F1EC}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;padding:18px 22px;min-height:100vh}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--terra);font-weight:700}
+h1{font-size:26px;font-weight:750;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--terra)}
+.sp{flex:1}
+button{font-family:inherit;font-weight:600;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;cursor:pointer}
+button.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.flow{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 14px;flex-wrap:wrap;color:var(--mute)}
+.flow span{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-weight:600;color:var(--body)}
+.flow span.g{border-top:3px solid #2B5C8F}
+.flow span.c{border-top:3px solid var(--terra)}
+.flow span.ok{border-color:var(--green);background:var(--green-bg);color:var(--green)}
+.row{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr;gap:8px;align-items:stretch}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.rl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--mute);margin:2px 0 6px}
+.arrow{display:flex;align-items:center;justify-content:center;font-size:26px;color:#C9C3B8}
+.col{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .4s, box-shadow .4s}
+.col.ok{border-color:var(--green);box-shadow:0 0 0 4px rgba(31,107,77,.12)}
+.col .top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.col .v{font:800 18px ui-monospace,Menlo,Consolas,monospace}
+.col .lbl{color:var(--mute);font-size:13px}
+.col .st{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--mute)}
+.col.ok .st{color:var(--green)}
+.col .re{border:none;background:none;padding:2px 4px;font-size:15px;color:var(--mute)}
+.chart{height:calc(62vh - 90px);min-height:260px;position:relative;background:#fff}
+.chart.half{height:calc(50vh - 150px);min-height:200px}
+.crit{height:calc(38vh - 90px);min-height:150px;position:relative;border-top:1px dashed var(--line);background:#FFFDF9}
+.crit .tag{position:absolute;top:6px;right:10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--terra);font-weight:700;z-index:2;background:#FFFDF9;padding:0 4px}
+object{width:100%;height:100%;display:block;border:0}
+.fb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--wait-bg);color:var(--mute);font-size:13.5px;text-align:center;padding:14px}
+.crit .fb{background:#FBF8F2}
+.fb .dots span{display:inline-block;width:8px;height:8px;border-radius:50%;background:#B9B4AA;margin:0 3px;animation:b 1.2s infinite}
+.fb .dots span:nth-child(2){animation-delay:.2s}.fb .dots span:nth-child(3){animation-delay:.4s}
+@keyframes b{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1.1)}}
+.fb code{font:11.5px ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid var(--line);padding:2px 7px;border-radius:6px;color:var(--body)}
+.foot{margin-top:10px;font-size:12px;color:var(--mute)}
+@media (max-width:900px){.row,.row3{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="kicker" id="kick"></div>
+    <h1 id="ttl"></h1>
+  </div>
+  <div class="sp"></div>
+  <button class="tab" id="vA">📊 Corridas · demo A</button>
+  <button class="tab" id="vB">🔁 Rondas · demo B</button>
+  <button id="reall">↻ Recargar</button>
+</header>
+<div id="viewA">
+  <div class="flow">
+    <span class="g" id="a0">📊 1ª corrida</span> → <span class="c" id="a1">📊 2ª corrida · rehecha con estilo.md</span>
+    &nbsp;· ¿los tres combinan entre sí?
+  </div>
+  <div id="rowsA"></div>
+</div>
+<div id="viewB">
+  <div class="flow">
+    <span class="g" id="k0">📈 v1 borrador</span> → <span class="c" id="k1">🧐 crítica 1</span> →
+    <span class="g" id="k2">📈 v2</span> → <span class="c" id="k3">🧐 crítica 2</span> →
+    <span class="g" id="k4">📈 v3</span> → <span class="c" id="k5">🧐 crítica 3</span>
+    &nbsp;· corta en <b>&nbsp;6/6&nbsp;</b> o en la v3
+  </div>
+  <div class="row" id="row"></div>
+</div>
+<div class="foot">Esta página mira la carpeta <code>salidas/</code> cada 2 segundos: cada archivo aparece apenas se escribe. Corridas: la 1ª en <code>grafico_*_2025_v1.html</code>, la 2ª en <code>grafico_*_2025.html</code>. Abrila en Chrome o Edge.</div>
+<script>
+(function(){
+var items=[];
+/* ---- demo B: el mismo gráfico, ronda por ronda ---- */
+var row=document.getElementById("row");
+[1,2,3].forEach(function(n,k){
+  if(k>0){ var a=document.createElement("div"); a.className="arrow"; a.textContent="→"; row.appendChild(a); }
+  var col=document.createElement("div"); col.className="col";
+  col.innerHTML='<div class="top"><span class="v">v'+n+'</span><span class="lbl">'+(n===1?'borrador':'aplica la crítica '+(n-1))+'</span><span class="st">⏳</span><button class="re" title="Recargar">↻</button></div>'+
+    '<div class="chart"></div><div class="crit"><span class="tag">crítica '+n+'</span></div>';
+  row.appendChild(col);
+  var it1={box:col.querySelector(".chart"),src:"salidas/grafico_ipc_v"+n+".html",type:"text/html",who:"graficador",col:col,key:"k"+(2*k),main:true};
+  var it2={box:col.querySelector(".crit"),src:"salidas/critica_v"+n+".txt",type:"text/plain",who:"critico",col:col,key:"k"+(2*k+1)};
+  items.push(it1,it2);
+  col.querySelector(".re").onclick=function(){ [it1,it2].forEach(reset); };
+});
+/* ---- demo A: el mismo tablero, dos corridas ---- */
+var RUNS=[["1ª corrida","_v1"],["2ª corrida · rehecha con estilo.md",""]],
+    G=[["ipc","Inflación mensual"],["dolar","Dólar oficial"],["ventas","Ventas por sucursal"]],
+    rowsA=document.getElementById("rowsA");
+RUNS.forEach(function(r,k){
+  var lab=document.createElement("div"); lab.className="rl"; lab.textContent=r[0]; rowsA.appendChild(lab);
+  var grid=document.createElement("div"); grid.className="row3"; rowsA.appendChild(grid);
+  G.forEach(function(g){
+    var col=document.createElement("div"); col.className="col";
+    col.innerHTML='<div class="top"><span class="lbl">'+g[1]+'</span><span class="st">⏳</span><button class="re" title="Recargar">↻</button></div><div class="chart half"></div>';
+    grid.appendChild(col);
+    var it={box:col.querySelector(".chart"),src:"salidas/grafico_"+g[0]+"_2025"+r[1]+".html",type:"text/html",who:"graficador",col:col,key:"a"+k,main:true};
+    items.push(it);
+    col.querySelector(".re").onclick=function(){ reset(it); };
+  });
+});
+function load(it){
+  var old=it.box.querySelector("object"); if(old) old.remove();
+  var o=document.createElement("object"); o.type=it.type; o.data=it.src+"?t="+Date.now();
+  o.innerHTML='<div class="fb"><div class="dots"><span></span><span></span><span></span></div><div>esperando al <b>'+it.who+'</b></div><code>'+it.src+'</code></div>';
+  it.box.appendChild(o);
+  clearTimeout(it.tm); it.tm=setTimeout(function(){ check(it); },700);
+}
+function check(it){
+  if(!it.box.offsetParent){ it.tm=setTimeout(function(){ check(it); },1000); return; } /* pestaña oculta: no se puede saber si cargó */
+  var fb=it.box.querySelector(".fb");
+  if(fb && fb.offsetHeight>0){ it.tm=setTimeout(function(){ load(it); },1300); return; }
+  it.ok=true;
+  if(items.every(function(x){ return x.key!==it.key || x.ok; })) document.getElementById(it.key).classList.add("ok");
+  if(it.main){ it.col.classList.add("ok"); it.col.querySelector(".st").textContent="✅ "+new Date().toTimeString().slice(0,8); }
+}
+function reset(it){ it.ok=false; document.getElementById(it.key).classList.remove("ok"); if(it.main){ it.col.classList.remove("ok"); it.col.querySelector(".st").textContent="⏳"; } load(it); }
+/* ---- pestañas ---- */
+var T={A:["Patrón · paralelo",'El mismo tablero, <em>dos corridas</em>'],B:["Patrón · evaluador ↔ optimizador",'El mismo gráfico, <em>ronda por ronda</em>']};
+function view(v){
+  ["A","B"].forEach(function(x){ document.getElementById("view"+x).style.display=x===v?"":"none"; document.getElementById("v"+x).classList.toggle("on",x===v); });
+  document.getElementById("kick").textContent=T[v][0]; document.getElementById("ttl").innerHTML=T[v][1];
+  try{ history.replaceState(null,"","#"+(v==="B"?"rondas":"corridas")); }catch(e){}
+}
+document.getElementById("vA").onclick=function(){ view("A"); };
+document.getElementById("vB").onclick=function(){ view("B"); };
+view(location.hash==="#rondas"?"B":"A");
+items.forEach(load);
+document.getElementById("reall").onclick=function(){ items.forEach(reset); };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+VERSIÓN: v2
+PUNTAJE: 4/6
+CRITERIOS: 1 ✅ · 2 ✅ · 3 ✅ · 4 ❌ · 5 ❌ · 6 ✅
+CAMBIOS (máximo 3, el más importante primero):
+1. Agregar contexto: una línea punteada gris con el promedio del año (2,3 %).
+2. Pie con fuente y período: "Fuente: INDEC (IPC nacional) vía datos.gob.ar · ene–dic 2025".
+3. Etiqueta "3,7 % · pico" sobre el punto de marzo.

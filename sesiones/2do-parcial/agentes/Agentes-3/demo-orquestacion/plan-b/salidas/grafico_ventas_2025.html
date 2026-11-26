@@ -1,0 +1,10 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Centro hizo casi la mitad de las ventas de 2025: $ 25,5 M de $ 54,4 M</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>html,body{margin:0;height:100%;background:#fff;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#12141A}
+.w{height:100%;display:flex;flex-direction:column;padding:14px 18px;box-sizing:border-box}
+h1{font-size:17px;margin:0 0 8px;line-height:1.3;} .c{flex:1;position:relative;min-height:0}
+.f{font-size:11.5px;color:#787F89;margin-top:6px}</style></head><body><div class="w">
+<h1>Centro hizo casi la mitad de las ventas de 2025: $ 25,5 M de $ 54,4 M</h1><div class="c"><canvas id="g"></canvas></div><div class="f">Fuente: ventas_sucursales_2025_auditado.csv · ene–dic 2025 · Norte incluye una devolución en nov</div></div>
+<script>function ar(v,d){return v.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});}
+new Chart(g,{type:'bar',data:{labels:['Centro','Sur','Norte'],datasets:[{data:[25.53,17.57,11.32],backgroundColor:['#B24A24','#2B5C8F','#2B5C8F'],borderRadius:6}]},
+options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$ '+ar(c.parsed.y,1)+' M'}}},scales:{y:{beginAtZero:true,title:{display:true,text:'ventas 2025 (millones de $)'},ticks:{callback:v=>'$ '+ar(v,0)+' M'}},x:{grid:{display:false}}}}});</script></body></html>
